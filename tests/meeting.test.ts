@@ -240,6 +240,12 @@ describe('captionDelta', () => {
     expect(captionDelta('Alo một hai ba', 'Alo một hai ba.')).toBe('');
   });
 
+  test('does not repeat the old part when Meet heavily revises its last words', () => {
+    // Nhật ký thật: lời cũ bị Meet sửa đuôi sau khi đã chốt → trước đây lặp lại cả đoạn
+    expect(captionDelta('Sao rồi anh hôm nay', 'Sao rồi anh nó bảo gì 106 triệu')).toBe('gì 106 triệu');
+    expect(captionDelta('alo 1 2 3 4 5 Hôm nay', 'alo 1, 2, 3, 4, 5 Hôm qua. Tôi có đẹp trai không?')).toBe('Tôi có đẹp trai không?');
+  });
+
   test('treats the text as new when the committed words are gone entirely', () => {
     expect(captionDelta('nội dung cũ hoàn toàn', 'chủ đề khác hẳn')).toBe('chủ đề khác hẳn');
   });

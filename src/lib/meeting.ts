@@ -63,6 +63,11 @@ export function captionDelta(base: string, text: string): string {
   for (let i = normWords.length - anchor.length; i >= 0; i--) {
     if (anchor.every((w, k) => normWords[i + k] === w)) return words.slice(i + anchor.length).join(' ');
   }
+  // Không thấy mốc: Meet đã sửa mạnh mấy từ cuối của đoạn cũ (hay gặp khi âm thanh lẫn tạp).
+  // Nếu phần lớn đoạn cũ vẫn còn nguyên ở đầu khối → lời mới là phần sau độ dài đoạn cũ (có thể lệch 1–2 từ, nhưng không lặp cả đoạn).
+  let common = 0;
+  while (common < baseWords.length && normWords[common] === baseWords[common]) common++;
+  if (common >= Math.ceil(baseWords.length / 2)) return words.slice(Math.max(common, baseWords.length)).join(' ');
   return text.trim();
 }
 
