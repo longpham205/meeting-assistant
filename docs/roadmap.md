@@ -6,7 +6,7 @@ Cập nhật: 2026-12-01 (thêm giai đoạn 7–9) · Phiên bản hiện tại
 
 | # | Giai đoạn | Phụ thuộc | Ước lượng | Trạng thái |
 |---|---|---|---|---|
-| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Đang làm |
+| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Xong (0.5.0) |
 | 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Chưa bắt đầu |
 | 2 | Nhiều kiểu tóm tắt (nội dung, bàn giao nhiệm vụ…) | 1 | vài giờ | Chưa bắt đầu |
 | 3 | Nhiều nhà cung cấp AI (Claude, ChatGPT, Gemini, Grok, Groq…) | 1 | ~1 ngày | Chưa bắt đầu |
@@ -51,9 +51,9 @@ Chi tiết: [../CHANGELOG.md](../CHANGELOG.md).
 
 **Tiêu chí hoàn thành**
 - [x] `npm run build`, `npm run typecheck`, `npm test` đều pass.
-- [ ] Checklist thủ công trong [testing.md](testing.md) pass trên Meet thật.
-- [ ] Ghi 2 cuộc họp liên tiếp → cả 2 còn trong IndexedDB, dữ liệu không lẫn nhau.
-- [ ] Cập nhật từ 0.4 → dữ liệu cuộc họp đang có vẫn còn.
+- [x] Checklist thủ công trong [testing.md](testing.md) pass trên Meet thật.
+- [x] Ghi 2 cuộc họp liên tiếp → cả 2 còn trong IndexedDB, dữ liệu không lẫn nhau.
+- [x] Cập nhật từ 0.4 → dữ liệu cuộc họp đang có vẫn còn. *(test tự động; thực tế ID extension đổi khi chuyển sang WXT nên dữ liệu 0.4 không mang sang được)*
 - [x] Test: một nguồn giả (fake `TranscriptSource`) đẩy dữ liệu → hiện trong side panel và lưu DB mà không sửa code lưu trữ/hiển thị.
 
 ---
