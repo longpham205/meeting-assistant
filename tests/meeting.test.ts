@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  appendSummary,
   applyEntries,
   captionDelta,
   createMeeting,
@@ -7,6 +8,9 @@ import {
   formatElapsed,
   timeLabel,
   isSameUtterance,
+  meetingDurationMs,
+  searchMeetings,
+  tombstone,
   MEETING_IDLE_MS,
   migrateLegacy,
   pickActiveMeeting,
@@ -274,5 +278,51 @@ describe('time modes', () => {
     );
     expect(toMarkdown(meeting)).toContain('- [01:05] **An:** Xin chào');
     expect(toMarkdown(meeting, { timeMode: 'clock' })).toContain('- [09:01:05] **An:** Xin chào');
+  });
+});
+
+describe('history helpers', () => {
+  const base = () =>
+    applyEntries(
+      makeMeeting({ title: 'Họp giá phòng' }),
+      'caption',
+      [
+        { sourceEntryId: 'a', at: startedAt + 10_000, speaker: 'An', text: 'Chốt giá phòng tháng sau', final: true },
+        { sourceEntryId: 'b', at: startedAt + 90_000, speaker: 'Bình', text: 'Gửi bảng giá trước thứ sáu', final: true },
+      ],
+      startedAt,
+    );
+
+  test('meetingDurationMs uses endedAt, else the last activity', () => {
+    expect(meetingDurationMs(base())).toBe(90_000);
+    expect(meetingDurationMs({ ...base(), endedAt: startedAt + 120_000 })).toBe(120_000);
+    expect(meetingDurationMs(makeMeeting())).toBe(0);
+  });
+
+  test('searchMeetings matches title, transcript, speaker, notes and summary, ignoring case/punctuation', () => {
+    const m = appendSummary({ ...base(), notes: [{ id: 'n', at: startedAt, text: 'Nhắc khách VIP' }] }, { templateId: 'content', provider: 'anthropic', model: 'x', text: 'Quyết định: tăng giá 10%' }, startedAt);
+    const other = makeMeeting({ title: 'Họp nhân sự' });
+    expect(searchMeetings([m, other], '').map((h) => h.meeting)).toEqual([m, other]);
+    expect(searchMeetings([m, other], 'GIÁ PHÒNG!').map((h) => h.meeting)).toEqual([m]);
+    expect(searchMeetings([m, other], 'bình thứ sáu')[0]?.snippet).toBe('Bình: Gửi bảng giá trước thứ sáu');
+    expect(searchMeetings([m, other], 'vip')[0]?.snippet).toBe('Nhắc khách VIP');
+    expect(searchMeetings([m, other], 'tăng giá')).toHaveLength(1);
+    expect(searchMeetings([m, other], 'nhân sự').map((h) => h.meeting)).toEqual([other]);
+    expect(searchMeetings([m, other], 'không có từ này')).toEqual([]);
+  });
+
+  test('appendSummary keeps earlier summaries', () => {
+    const once = appendSummary(base(), { templateId: 'content', provider: 'anthropic', model: 'x', text: 'A' }, startedAt + 1);
+    const twice = appendSummary(once, { templateId: 'content', provider: 'anthropic', model: 'x', text: 'B' }, startedAt + 2);
+    expect(twice.summaries.map((s) => s.text)).toEqual(['A', 'B']);
+    expect(twice.updatedAt).toBe(startedAt + 2);
+  });
+
+  test('tombstone removes all content but keeps id, key and deletedAt', () => {
+    const m = { ...base(), notes: [{ id: 'n', at: startedAt, text: 'bí mật' }] };
+    const t = tombstone(m, startedAt + 5);
+    expect(t).toMatchObject({ id: m.id, meetingKey: m.meetingKey, deletedAt: startedAt + 5, updatedAt: startedAt + 5, title: '', entries: [], notes: [], summaries: [] });
+    expect(JSON.stringify(t)).not.toContain('bí mật');
+    expect(JSON.stringify(t)).not.toContain('Chốt giá');
   });
 });

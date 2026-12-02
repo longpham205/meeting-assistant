@@ -9,11 +9,11 @@ import {
   updateMeeting,
   type MeetingEvent,
 } from '../../lib/ingest';
-import { addNote, formatElapsed, latestSummary, newId, timeLabel, toMarkdown, visibleEntries, type TimeMode } from '../../lib/meeting';
+import { addNote, appendSummary, formatElapsed, latestSummary, newId, timeLabel, toMarkdown, visibleEntries, type TimeMode } from '../../lib/meeting';
 import { KEYS, type MeetCapture, type MeetStatus } from '../../lib/settings';
 import type { Lang, Meeting } from '../../lib/types';
 import { MicSource } from '../../sources/mic';
-import { requestSummary, SUMMARY_MODEL } from './summarize';
+import { requestSummary, SUMMARY_MODEL } from '../../lib/summary';
 
 const toggleBtn = document.querySelector<HTMLButtonElement>('#toggle')!;
 const micBtn = document.querySelector<HTMLButtonElement>('#mic')!;
@@ -381,17 +381,8 @@ summarizeBtn.addEventListener('click', async () => {
     }
     try {
       const now = Date.now();
-      const updated = await updateMeeting(active.id, (stored) => ({
-        ...stored,
-        summaries: [...stored.summaries, {
-          templateId: 'content',
-          provider: 'anthropic',
-          model: SUMMARY_MODEL,
-          createdAt: now,
-          text: result.text,
-        }],
-        updatedAt: now,
-      }));
+      const updated = await updateMeeting(active.id, (stored) =>
+        appendSummary(stored, { templateId: 'content', provider: 'anthropic', model: SUMMARY_MODEL, text: result.text }, now));
       if (!updated) throw new Error('Không tìm thấy cuộc họp.');
       if (currentMeetingId === active.id) {
         setStatus('Đã tóm tắt. Copy / Tải .md sẽ kèm phần tóm tắt.');

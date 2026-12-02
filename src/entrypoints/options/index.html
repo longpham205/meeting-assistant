@@ -1,35 +1,146 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="manifest.open_in_tab" content="true">
   <title>Cài đặt — Meeting Assistant</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main>
-    <h1>Meeting Assistant — Cài đặt</h1>
-    <p class="hint">Bản tối giản (giai đoạn 1 sẽ thêm lịch sử cuộc họp, mẫu tóm tắt, nhiều nhà cung cấp AI). Mọi thay đổi được lưu ngay.</p>
+  <div class="layout">
+    <header><h1>Meeting Assistant — Cài đặt</h1></header>
+    <nav aria-label="Mục cài đặt">
+      <a href="#history" aria-current="page">Lịch sử cuộc họp</a>
+      <a href="#ai">Trợ lý AI</a>
+      <a href="#recording">Ghi</a>
+      <a href="#templates">Mẫu tóm tắt</a>
+      <a href="#documents">Tài liệu</a>
+      <a href="#data">Dữ liệu</a>
+    </nav>
+    <main>
+      <section id="history" aria-label="Lịch sử cuộc họp">
+        <div id="history-list">
+          <h2 id="history-heading">Lịch sử cuộc họp</h2>
+          <label for="meeting-search">Tìm cuộc họp</label>
+          <input id="meeting-search" type="search" autocomplete="off">
+          <p id="history-status" class="status" role="status"></p>
+          <ul id="meeting-results" class="meeting-results"></ul>
+        </div>
+        <div id="history-detail" hidden></div>
+      </section>
 
-    <section>
-      <h2>Trợ lý AI</h2>
-      <label for="api-key">Claude API key</label>
-      <div class="row">
-        <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-        <button id="toggle-key" type="button">Hiện</button>
-        <button id="test-key" type="button">Kiểm tra kết nối</button>
+      <section id="ai" aria-labelledby="ai-heading" hidden>
+        <h2 id="ai-heading">Trợ lý AI</h2>
+        <label for="api-key">Claude API key</label>
+        <div class="row">
+          <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+          <button id="toggle-key" type="button" aria-controls="api-key">Hiện</button>
+          <button id="test-key" type="button">Kiểm tra kết nối</button>
+        </div>
+        <p id="key-save-status" class="status" role="status"></p>
+        <p id="key-status" class="status" role="status"></p>
+        <p class="hint">Key chỉ lưu trên máy này và chỉ gửi tới máy chủ Anthropic. Tạo key tại console.anthropic.com (tài khoản API tính phí riêng, khác gói Claude.ai).</p>
+        <p id="ai-provider">Nhà cung cấp: Claude (Anthropic) · Model: <span id="ai-model"></span></p>
+        <p class="hint">Chọn nhà cung cấp/model khác: giai đoạn 3.</p>
+      </section>
+
+      <section id="recording" aria-labelledby="recording-heading" hidden>
+        <h2 id="recording-heading">Ghi</h2>
+        <div class="field">
+          <label for="lang">Ngôn ngữ mặc định</label>
+          <select id="lang">
+            <option value="vi-VN">Tiếng Việt</option>
+            <option value="en-US">English</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="checkbox"><input id="hide-captions" type="checkbox" checked> Ẩn phụ đề trên Meet khi ghi</label>
+        </div>
+        <div class="field">
+          <label for="time-mode">Mốc thời gian</label>
+          <select id="time-mode">
+            <option value="elapsed">Từ lúc ghi</option>
+            <option value="clock">Giờ thực</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="self-name">Tên của bạn trong cuộc họp</label>
+          <input id="self-name" placeholder="Tự điền từ Meet khi mở danh sách Mọi người" autocomplete="off" aria-describedby="self-name-hint">
+          <p id="self-name-hint" class="hint">Dùng để thay “Bạn” bằng tên thật khi xuất tệp.</p>
+        </div>
+        <p id="recording-status" class="status" role="status"></p>
+        <p class="hint">Thay đổi áp dụng ngay cho side panel đang mở.</p>
+      </section>
+
+      <section id="templates" aria-labelledby="templates-heading" hidden>
+        <h2 id="templates-heading">Mẫu tóm tắt</h2>
+        <p>Sẽ có ở giai đoạn 2 (nhiều kiểu tóm tắt).</p>
+      </section>
+
+      <section id="documents" aria-labelledby="documents-heading" hidden>
+        <h2 id="documents-heading">Tài liệu</h2>
+        <p>Sẽ có ở giai đoạn 5 (kho tài liệu nội bộ).</p>
+      </section>
+
+      <section id="data" aria-labelledby="data-heading" hidden>
+        <h2 id="data-heading">Dữ liệu</h2>
+        <p id="data-usage" role="status"></p>
+        <button id="export-all" type="button" aria-describedby="export-hint">Tải toàn bộ (JSON)</button>
+        <p id="export-hint" class="hint">Không chứa API key.</p>
+        <p id="export-status" class="status" role="status"></p>
+        <div class="danger-zone">
+          <h3>Xoá toàn bộ cuộc họp</h3>
+          <p class="hint">Cài đặt và API key được giữ lại.</p>
+          <label for="delete-all-input">Nhập XOÁ hoặc XOA để xác nhận</label>
+          <div class="row">
+            <input id="delete-all-input" autocomplete="off" spellcheck="false">
+            <button id="delete-all" class="danger" type="button" disabled>Xoá toàn bộ cuộc họp</button>
+          </div>
+          <p id="delete-all-status" class="status" role="status"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="meeting-detail-template">
+    <a class="back-link" href="#history">← Danh sách</a>
+    <h2 id="detail-heading">Chi tiết cuộc họp</h2>
+    <p class="detail-status status" role="status"></p>
+    <div class="meeting-content" hidden>
+      <form class="title-form">
+        <label for="meeting-title">Tiêu đề cuộc họp</label>
+        <input id="meeting-title" required autocomplete="off">
+        <p class="title-status status" role="status"></p>
+      </form>
+      <p class="meeting-meta hint"></p>
+      <div class="row meeting-actions">
+        <button class="summarize" type="button">✨ Tóm tắt lại</button>
+        <button class="copy" type="button">Copy</button>
+        <button class="download" type="button">Tải .md</button>
+        <button class="delete danger" type="button" aria-expanded="false" aria-controls="confirm-delete">Xoá cuộc họp</button>
       </div>
-      <p id="key-status" class="status" role="status"></p>
-      <p class="hint">Key chỉ lưu trên máy này và chỉ gửi tới máy chủ Anthropic. Tạo key tại console.anthropic.com (tài khoản API tính phí riêng, khác gói Claude.ai).</p>
-    </section>
+      <div id="confirm-delete" class="danger-zone" role="group" aria-labelledby="delete-question" hidden>
+        <p id="delete-question">Xoá vĩnh viễn nội dung cuộc họp này?</p>
+        <div class="row">
+          <button class="confirm danger" type="button">Xoá</button>
+          <button class="cancel" type="button">Huỷ</button>
+        </div>
+      </div>
+      <p class="action-status status" role="status"></p>
 
-    <section>
-      <h2>Cuộc họp</h2>
-      <label for="self-name">Tên của bạn trong cuộc họp</label>
-      <input id="self-name" placeholder="Tự điền từ Meet khi mở danh sách Mọi người" autocomplete="off">
-      <p class="hint">Dùng để thay "Bạn" bằng tên thật khi xuất file.</p>
-    </section>
-  </main>
+      <h3>Tóm tắt</h3>
+      <p class="summary meeting-text"></p>
+      <details class="previous-summaries" hidden>
+        <summary></summary>
+        <ul></ul>
+      </details>
+      <h3>Ghi chú</h3>
+      <ul class="notes meeting-lines"></ul>
+      <h3>Transcript</h3>
+      <ul class="transcript meeting-lines"></ul>
+    </div>
+  </template>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>
