@@ -1,6 +1,6 @@
 # ADR-0007: Nguồn transcript dạng plug-in, một đường nạp dữ liệu chung, chừa chỗ cho bot
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Chấp nhận (2026-12-02)
 - **Ngày:** 2026-12-01
 - **Giai đoạn:** 0 (dựng khung), 8–9 (thêm nguồn)
 

@@ -20,6 +20,7 @@ Cập nhật: 2026-12-01
 | Bản sao lưu cuộc họp/tài liệu (gđ 7) | Thư mục `Meeting Assistant` trong Drive của người dùng | Chỉ bản ghi có `syncPolicy` là `backup`/`shared`; tuỳ chọn mã hoá trước khi tải lên |
 | Cài đặt (gđ 7) | `chrome.storage.sync` | Đồng bộ qua tài khoản Chrome; **API key/token không đồng bộ** |
 | Transcript do bot ghi (gđ 9) | Server bot → IndexedDB | Nằm trên server bot theo chính sách của dự án bot |
+| File ghi âm/ghi màn hình (gđ 10) | Thư mục tải xuống trên máy (IndexedDB chỉ lưu tên file, thời lượng) | Không — trừ khi người dùng tự gửi/tải lên |
 
 ## Dữ liệu gửi đi đâu
 
@@ -41,10 +42,11 @@ Chính sách lưu trữ/huấn luyện dữ liệu khác nhau giữa các nhà c
 - Loại tài liệu nội bộ nào **được phép** gửi cho nhà cung cấp AI, nhà cung cấp nào được dùng.
 - Có cần thông báo cho người dự họp khi ghi transcript không (khuyến nghị: có).
 
-## Cần thống nhất trước giai đoạn 7–9
+## Cần thống nhất trước giai đoạn 7–10
 
 - Mặc định sao lưu tự động hay người dùng tự bật; có bắt buộc mã hoá không (Q7).
 - Thu âm thanh tab gửi giọng nói của **người khác** ra dịch vụ bên ngoài → nên thông báo cho người dự họp.
+- Ghi âm/ghi màn hình (gđ 10): người dự họp **không** thấy biểu tượng "đang ghi" của Meet → người dùng phải tự thông báo và xin phép; ghi âm người khác khi chưa báo có thể vi phạm quy định. Extension nhắc trước mỗi lần ghi (Q8).
 - Bot: transcript lưu trên server bot bao lâu, ai xem được; bot có tự thông báo đang ghi khi vào họp không (xem [bot-integration.md](bot-integration.md)).
 
 ## Lưu ý bảo mật

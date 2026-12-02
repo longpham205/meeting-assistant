@@ -1,12 +1,35 @@
 # Changelog
 
-Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo `version` trong `manifest.json`.
+Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo `version` trong `package.json` (từ 0.5; trước đó `manifest.json`).
 
 ## [Chưa phát hành]
 
+### Tài liệu
+- Roadmap: thêm **giai đoạn 10 — ghi âm / ghi màn hình cuộc họp ra file** (`tabCapture` + offscreen + trộn micro, lưu qua `chrome.downloads`), câu hỏi mở Q8; kiến trúc thêm `Meeting.recordings` và quyền `downloads`.
+
+## [0.5.0] — 2026-12-02 (giai đoạn 0)
+
+### Sửa
+- Chữ trên nút "Dừng ghi" bị mất (cùng màu nền).
+
+### Thay đổi
+- Chuyển sang **WXT + Vite + TypeScript** ([ADR-0002](docs/decisions/0002-build-wxt-typescript.md)). Load extension từ `.output/chrome-mv3` sau `npm run build`.
+- **Lưu nhiều cuộc họp** trong IndexedDB ([ADR-0003](docs/decisions/0003-storage-indexeddb.md)); nút **Xoá** đổi thành **Cuộc họp mới** (kết thúc, không xoá).
+- **Nguồn transcript dạng plug-in** + một đường nạp dữ liệu chung `ingest()` ([ADR-0007](docs/decisions/0007-pluggable-transcript-sources.md)); phụ đề Meet gửi về background bằng message; Meet là một `PlatformAdapter`.
+- Cùng link Meet dùng lại (họp định kỳ) → tự tách cuộc họp mới nếu đã kết thúc hoặc 2 giờ không có hoạt động.
+- Phụ đề Meet: tách câu khi ngừng nói > 4 giây (Meet gom lời cùng người vào một khối), chỉ lấy phần lời mới; không lặp lời cũ khi Meet sửa chữ.
+- Tự chuyển dữ liệu 0.4 sang IndexedDB *(chỉ khi extension giữ nguyên ID — xem lưu ý cài đặt)*.
+
 ### Thêm
-- Bộ tài liệu dự án trong `docs/`: roadmap, kiến trúc, tích hợp Meet, dữ liệu & quyền riêng tư, kiểm thử, quyết định kỹ thuật (ADR).
-- Kế hoạch giai đoạn 7–9 (đồng bộ & chia sẻ qua Drive, nền tảng họp khác + nhận diện người nói, kết nối bot), hợp đồng nháp với bot (`docs/bot-integration.md`), ADR-0006 → 0008.
+- Trang cài đặt tối giản (mở bằng ⚙): Claude API key + "Kiểm tra kết nối", tên của bạn. Ô API key bỏ khỏi side panel.
+- Mốc giờ: "Từ lúc ghi" hoặc "Giờ thực" (cả khi xuất file).
+- Test tự động (Vitest, 44 test): logic cuộc họp, `ingest`, chuyển dữ liệu 0.4.
+- Bộ tài liệu dự án trong `docs/`: roadmap 0–9, kiến trúc, tích hợp Meet, hợp đồng nháp với bot, dữ liệu & quyền riêng tư, kiểm thử, ADR 0001–0008.
+
+### Kiểm thử
+- Typecheck, 44/44 test, build: pass.
+- Checklist thủ công trên Google Meet thật (2026-12-02): pass — Ghi/Dừng ghi, ẩn phụ đề, tách câu theo khoảng ngừng, mốc giờ, ghi chú, Tải .md, trang cài đặt + kiểm tra key, tóm tắt, Cuộc họp mới.
+- Chuyển dữ liệu 0.4: chỉ kiểm bằng test tự động — bản 0.5 load từ thư mục khác nên ID extension đổi, dữ liệu 0.4 thật không chuyển sang được.
 
 ## [0.4.0] — 2026-12-01
 

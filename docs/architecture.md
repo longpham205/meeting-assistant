@@ -1,8 +1,22 @@
 # Kiến trúc
 
-Cập nhật: 2026-12-01 · Áp dụng cho: 0.4.0 (hiện tại) và đích của giai đoạn 0–9.
+Cập nhật: 2026-12-02 · Hiện tại: **0.5.0** · Đích: giai đoạn 0–9.
 
-## Hiện tại (0.4.0)
+## Hiện tại (0.5.0)
+
+WXT + Vite + TypeScript. Đã triển khai phần giai đoạn 0 của [cấu trúc mục tiêu](#mục-tiêu-sau-giai-đoạn-09):
+
+| Phần | File |
+|---|---|
+| Entrypoints | `src/entrypoints/background.ts`, `sidepanel/`, `meeting.content.ts`, `permission/` |
+| Nền tảng | `src/platforms/meet.ts` (+ `types.ts`, `index.ts`) |
+| Nguồn transcript | `src/sources/mic.ts`, `src/sources/captions.ts` (+ `types.ts`) |
+| Lõi | `src/lib/types.ts`, `meeting.ts`, `db.ts`, `ingest.ts`, `settings.ts` |
+| Test | `tests/meeting.test.ts`, `tests/ingest.test.ts` |
+
+Cách ghi dữ liệu: [Ghi dữ liệu (từ 0.5)](#ghi-dữ-liệu-từ-05).
+
+## Bản cũ 0.4.0 (JS thuần, đã thay ở 0.5 — giữ để tham khảo)
 
 JavaScript thuần, không có bước build. Chrome Manifest V3.
 
@@ -63,8 +77,8 @@ src/
     background.ts            Service worker: mở side panel, OAuth Drive (gđ 6), đồng bộ (gđ 7)
     sidepanel/               Ghi, transcript, ghi chú, tóm tắt, chat (gđ 4)
     options/                 Trang cài đặt + lịch sử cuộc họp (gđ 1)
-    meeting.content/         Content script cho các trang họp — chỉ chọn bộ chuyển đổi theo URL
-    offscreen/               Thu âm thanh tab (gđ 8)
+    meeting.content.ts       Content script cho các trang họp — chọn bộ chuyển đổi theo URL
+    offscreen/               Thu âm thanh/hình tab: speech-to-text (gđ 8), ghi âm/ghi màn hình ra file (gđ 10)
     permission/              Trang xin quyền micro
   platforms/                 Bộ chuyển đổi theo nền tảng (chạy trong content script)
     types.ts                 Interface PlatformAdapter
@@ -92,6 +106,7 @@ src/
     kb/                      Đọc file, chia đoạn, tìm kiếm (gđ 5)
     drive.ts                 Google Drive (gđ 6)
     sync.ts                  Sao lưu/đồng bộ/chia sẻ qua Drive (gđ 7)
+    recording.ts             Máy trạng thái ghi âm/ghi màn hình, trộn micro, lưu file (gđ 10)
 tests/                       Vitest cho lib/, sources/ (với dữ liệu giả)
 docs/
 ```
@@ -195,6 +210,7 @@ interface Meeting extends Syncable {
   selfName?: string;
   primarySource?: TranscriptEntry['source'];  // nguồn hiển thị khi có nhiều nguồn
   externalRefs?: { botSessionId?: string; driveFileId?: string };
+  recordings?: Recording[];      // gđ 10: file ghi âm/ghi màn hình (file nằm trên đĩa, đây chỉ là thông tin)
   entries: TranscriptEntry[];    // mọi nguồn, sắp theo thời gian
   notes: Note[];
   summaries: Summary[];          // nhiều bản, mỗi mẫu một bản (gđ 2)
@@ -210,6 +226,7 @@ interface TranscriptEntry {
   text: string;
 }
 interface Note { id: string; at: number; text: string; }
+interface Recording { id: string; kind: 'audio' | 'video'; startedAt: number; durationMs: number; filename: string; sizeBytes: number; mimeType: string; }
 interface Summary { templateId: string; provider: string; model: string; createdAt: number; text: string; data?: unknown; }
 
 interface SummaryTemplate extends Syncable { id: string; name: string; prompt: string; output: 'text' | 'handover-table'; builtIn: boolean; }
@@ -224,14 +241,23 @@ Object store: `meetings` (index `startedAt`, `meetingKey` duy nhất, `updatedAt
 
 **`chrome.storage.local`** — cài đặt nhỏ + kênh lệnh với content script:
 
+Từ 0.5 (khoá thật nằm trong `src/lib/settings.ts`):
+
 | Khoá | Nội dung |
 |---|---|
-| `settings` | `{ defaultLang, hideCaptions, selfName, providers: {...}, tasks: { summary, chat }, bot: { url, token } }` — phần không bí mật đồng bộ qua `chrome.storage.sync` (gđ 7); API key/token **không** đồng bộ |
-| `currentMeetingId` | Cuộc họp đang ghi |
-| `meetCapture`, `meetStatus` | Giữ như 0.4 |
-| `captionBuffer` | Phụ đề mới từ content script, side panel/background chuyển vào IndexedDB |
+| `currentMeetingId` | Cuộc họp đang ghi / đang hiển thị trong side panel |
+| `lang`, `hideCaptions`, `selfName`, `anthropicKey` | Cài đặt |
+| `meetCapture`, `meetStatus` | Kênh lệnh Ghi/Dừng với content script (như 0.4) |
 
-Content script **không** ghi thẳng IndexedDB của extension (IndexedDB trong content script thuộc origin của trang Meet) → vẫn đẩy qua `chrome.storage.local`, extension page chuyển vào DB.
+Dự kiến từ giai đoạn 1–7: gom cài đặt vào một khoá `settings` `{ defaultLang, hideCaptions, selfName, providers: {...}, tasks: { summary, chat }, bot: { url, token } }`; phần không bí mật đồng bộ qua `chrome.storage.sync` (gđ 7); API key/token **không** đồng bộ.
+
+### Ghi dữ liệu (từ 0.5)
+
+- Content script **không** ghi được IndexedDB của extension (IndexedDB trong content script thuộc origin của trang Meet) → phụ đề gửi bằng `runtime.sendMessage({ type: 'captions', batch })` về **background**; background là nơi duy nhất ghi phụ đề (`sources/captions.ts` → `ingest()`). Message đánh thức service worker nên side panel đóng vẫn ghi được.
+- Side panel ghi câu từ micro, ghi chú, tóm tắt cũng qua `ingest()` / `updateMeeting()`.
+- Hai ngữ cảnh cùng ghi → mọi thao tác ghi chạy dưới một khoá **Web Locks** (`navigator.locks`, dùng chung theo origin của extension) để không ghi đè lẫn nhau.
+- Sau mỗi lần ghi, `ingest` phát `{ type: 'updated', id }` trên `BroadcastChannel('meeting-assistant:meetings')` → side panel tải lại cuộc họp.
+- **Cùng một link Meet dùng lại nhiều lần** (họp định kỳ): `meetingKey` giống nhau nhưng là cuộc họp khác. `ingest` chỉ ghép vào cuộc họp cùng `meetingKey` **chưa kết thúc** và **có hoạt động trong 2 giờ gần nhất**; không thì tạo cuộc họp mới. Nút "Cuộc họp mới" kết thúc cuộc họp hiện tại.
 
 ### Luồng tóm tắt (gđ 2–3)
 
@@ -261,6 +287,7 @@ sequenceDiagram
 | optional host: `api.openai.com`, `generativelanguage.googleapis.com`, `api.x.ai`, `api.groq.com`… | Xin khi người dùng bật nhà cung cấp | gđ 3 |
 | host `www.googleapis.com` | Drive API | gđ 6–7 |
 | host `teams.microsoft.com` (và các domain Teams liên quan) | Content script Teams web | gđ 8 |
-| `tabCapture`, `offscreen` | Thu âm thanh tab họp | gđ 8 |
+| `tabCapture`, `offscreen` | Thu âm thanh/hình tab họp | gđ 8, 10 |
+| `downloads` | Lưu file ghi âm/ghi màn hình xuống máy | gđ 10 |
 | optional host: dịch vụ speech-to-text đã chọn | Gửi âm thanh tab | gđ 8 |
 | optional host: server bot (người dùng nhập URL) | Nhận sự kiện / gửi lệnh cho bot | gđ 9 |

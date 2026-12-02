@@ -1,12 +1,12 @@
 # Roadmap
 
-Cập nhật: 2026-12-01 (thêm giai đoạn 7–9) · Phiên bản hiện tại: **0.4.0**
+Cập nhật: 2026-12-02 (giai đoạn 0 xong, thêm giai đoạn 10) · Phiên bản hiện tại: **0.5.0**
 
 ## Tổng quan
 
 | # | Giai đoạn | Phụ thuộc | Ước lượng | Trạng thái |
 |---|---|---|---|---|
-| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Chưa bắt đầu |
+| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Xong (0.5.0) |
 | 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Chưa bắt đầu |
 | 2 | Nhiều kiểu tóm tắt (nội dung, bàn giao nhiệm vụ…) | 1 | vài giờ | Chưa bắt đầu |
 | 3 | Nhiều nhà cung cấp AI (Claude, ChatGPT, Gemini, Grok, Groq…) | 1 | ~1 ngày | Chưa bắt đầu |
@@ -16,8 +16,9 @@ Cập nhật: 2026-12-01 (thêm giai đoạn 7–9) · Phiên bản hiện tại
 | 7 | Sao lưu, đồng bộ nhiều máy, chia sẻ qua Google Drive | 1, 6 | 2–3 ngày | Chưa bắt đầu |
 | 8 | Nền tảng khác: Teams web + thu âm thanh tab + nhận diện người nói | 0, 3 | 3–5 ngày | Chưa bắt đầu |
 | 9 | Kết nối bot họp (bot phát triển riêng) | 0, bot sẵn sàng | tuỳ API của bot | Chưa bắt đầu |
+| 10 | Ghi âm / ghi màn hình cuộc họp ra file | 0 | 1–2 ngày | Chưa bắt đầu |
 
-Ước lượng là sơ bộ. Giai đoạn 5–9 nên quyết định phạm vi sau khi đã dùng thật giai đoạn 0–4 vài buổi họp. Giai đoạn 7, 8, 9 độc lập với nhau, làm theo thứ tự nào cũng được.
+Ước lượng là sơ bộ. Giai đoạn 5–9 nên quyết định phạm vi sau khi đã dùng thật giai đoạn 0–4 vài buổi họp. Giai đoạn 7, 8, 9, 10 độc lập với nhau, làm theo thứ tự nào cũng được. **Số giai đoạn là mã định danh, không phải thứ tự bắt buộc.** Giai đoạn 10 và phần thu âm thanh tab của giai đoạn 8 dùng chung hạ tầng (`tabCapture` + offscreen document) → làm cùng nhau, hoặc làm 10 trước rồi 8 dùng lại.
 
 **Thiết kế mở từ giai đoạn 0:** dù bot và nền tảng khác làm sau, giai đoạn 0 dựng sẵn **nguồn transcript dạng plug-in**, **một đường nạp dữ liệu chung** và các trường dữ liệu cho đồng bộ — để giai đoạn 7–9 chỉ cần *thêm*, không phải *sửa* ([ADR-0007](decisions/0007-pluggable-transcript-sources.md)).
 
@@ -50,11 +51,11 @@ Chi tiết: [../CHANGELOG.md](../CHANGELOG.md).
 - Test tự động cho logic thuần: gộp câu phụ đề, định dạng thời gian, xuất Markdown, `ingest()` (ghép theo `meetingKey`, chống trùng).
 
 **Tiêu chí hoàn thành**
-- [ ] `npm run build`, `npm run typecheck`, `npm test` đều pass.
-- [ ] Checklist thủ công trong [testing.md](testing.md) pass trên Meet thật.
-- [ ] Ghi 2 cuộc họp liên tiếp → cả 2 còn trong IndexedDB, dữ liệu không lẫn nhau.
-- [ ] Cập nhật từ 0.4 → dữ liệu cuộc họp đang có vẫn còn.
-- [ ] Test: một nguồn giả (fake `TranscriptSource`) đẩy dữ liệu → hiện trong side panel và lưu DB mà không sửa code lưu trữ/hiển thị.
+- [x] `npm run build`, `npm run typecheck`, `npm test` đều pass.
+- [x] Checklist thủ công trong [testing.md](testing.md) pass trên Meet thật.
+- [x] Ghi 2 cuộc họp liên tiếp → cả 2 còn trong IndexedDB, dữ liệu không lẫn nhau.
+- [x] Cập nhật từ 0.4 → dữ liệu cuộc họp đang có vẫn còn. *(test tự động; thực tế ID extension đổi khi chuyển sang WXT nên dữ liệu 0.4 không mang sang được)*
+- [x] Test: một nguồn giả (fake `TranscriptSource`) đẩy dữ liệu → hiện trong side panel và lưu DB mà không sửa code lưu trữ/hiển thị.
 
 ---
 
@@ -212,7 +213,7 @@ Side panel có nút ⚙ mở trang cài đặt; phần "Cài đặt AI" trong si
 **Phạm vi** — theo thứ tự:
 1. **Khảo sát Teams web** (1–2 giờ, như đã làm với Meet): phụ đề có tên người nói không, đọc kịp không, admin có tắt không. Ghi kết quả vào một file `docs/teams-integration.md`.
 2. **Bộ chuyển đổi Teams web** (`platforms/teams.ts`) nếu khảo sát khả thi.
-3. **Thu âm thanh tab** (`tabCapture` + offscreen document) → dịch vụ speech-to-text streaming: phương án dự phòng cho **mọi** trang họp web, kể cả không có phụ đề. Là một `TranscriptSource` mới.
+3. **Thu âm thanh tab** (`tabCapture` + offscreen document — dùng chung hạ tầng với giai đoạn 10) → dịch vụ speech-to-text streaming: phương án dự phòng cho **mọi** trang họp web, kể cả không có phụ đề. Là một `TranscriptSource` mới.
 4. **Nhận diện người nói theo đèn "đang nói"** trên giao diện: `SpeakerActivitySource` cho từng nền tảng + hàm thuần `attributeSpeakers()` đổi "Người 1/2" thành tên thật ([architecture.md](architecture.md#nhận-diện-người-nói-từ-giao-diện)).
 
 Zoom và người dùng app họp cài trên máy: để bot (giai đoạn 9) lo.
@@ -244,6 +245,31 @@ Zoom và người dùng app họp cài trên máy: để bot (giai đoạn 9) lo
 
 ---
 
+## Giai đoạn 10 — Ghi âm / ghi màn hình cuộc họp
+
+**Mục tiêu:** lưu lại âm thanh (và tuỳ chọn hình ảnh) của cuộc họp thành file trên máy, gắn với cuộc họp trong lịch sử. Dành cho tài khoản không có tính năng ghi hình của Meet (chỉ có ở một số gói Google Workspace).
+
+**Phạm vi**
+- Hai nút riêng, độc lập với nút ghi transcript: **Ghi âm** (chỉ âm thanh) và **Ghi màn hình** (hình tab họp + âm thanh).
+- Thu tab họp bằng `chrome.tabCapture` → `MediaRecorder` chạy trong **offscreen document** (service worker không giữ được luồng media).
+- **Trộn thêm micro của người dùng** bằng Web Audio: âm thanh tab Meet *không* có giọng của chính người dùng (Meet không phát lại giọng mình).
+- Lưu file `.webm` (thêm `.mp4` nếu Chrome hỗ trợ ghi trực tiếp) xuống máy qua `chrome.downloads`, tên file theo tiêu đề + ngày cuộc họp. Không lưu file lớn trong IndexedDB — chỉ lưu thông tin bản ghi vào `Meeting.recordings` ([architecture.md](architecture.md#mô-hình-dữ-liệu-mục-tiêu)).
+- Trạng thái ghi theo máy trạng thái `idle → starting → recording → stopping` lưu trong `chrome.storage.session` (chống bấm hai lần gây lỗi "tab đang bị thu"); badge **REC** trên icon extension.
+- Đóng side panel không làm dừng ghi; đóng tab họp → tự dừng và lưu phần đã ghi.
+- **Nhắc thông báo:** trước khi bắt đầu, side panel nhắc người dùng thông báo cho người dự họp (người khác **không** thấy biểu tượng "đang ghi" như khi dùng tính năng ghi của Meet). Tuỳ chọn tự gửi một câu thông báo vào chat Meet (mặc định tắt — tin nhắn hiện dưới tên người dùng).
+
+**Cần kiểm chứng trước khi làm:** gọi `tabCapture` từ nút trong side panel có được tính là thao tác người dùng hợp lệ không (nếu không → bắt đầu ghi từ nút trên icon extension).
+
+**Tiêu chí hoàn thành**
+- [ ] Ghi âm một cuộc họp 10 phút có hai người → file phát lại nghe rõ **cả hai giọng**, kể cả giọng người dùng.
+- [ ] Ghi màn hình → file có hình tab Meet + âm thanh đầy đủ.
+- [ ] Bấm Ghi liên tục / bấm Dừng hai lần → không lỗi, không tạo hai file.
+- [ ] Đóng side panel giữa chừng → vẫn ghi; đóng tab Meet → file phần đã ghi vẫn được lưu.
+- [ ] Bản ghi hiện trong thông tin cuộc họp (tên file, thời lượng, dung lượng).
+- [ ] Thử ghi 60 phút: ghi lại dung lượng file và mức dùng CPU/RAM vào CHANGELOG.
+
+---
+
 ## Câu hỏi còn mở
 
 | # | Câu hỏi | Ảnh hưởng | Cần trả lời trước |
@@ -255,3 +281,4 @@ Zoom và người dùng app họp cài trên máy: để bot (giai đoạn 9) lo
 | Q5 | Bot dùng công nghệ gì, đẩy sự kiện ra ngoài thế nào (WebSocket/SSE/webhook), xác thực ra sao? | Hợp đồng tích hợp | Giai đoạn 9 (càng sớm càng tốt để giai đoạn 0 thiết kế khớp) |
 | Q6 | Dịch vụ speech-to-text nào cho phương án thu âm thanh tab (chất lượng tiếng Việt, giá, có diarization)? | Chi phí, chất lượng | Giai đoạn 8 |
 | Q7 | Mặc định sao lưu: tự động hay người dùng tự bật? Có bắt buộc mã hoá không? | Quyền riêng tư | Giai đoạn 7 |
+| Q8 | Ghi âm/ghi màn hình: có tự gửi thông báo vào chat Meet không? Định dạng file và chất lượng video mặc định? | Quyền riêng tư, dung lượng file | Giai đoạn 10 |
