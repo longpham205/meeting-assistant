@@ -23,3 +23,5 @@ Chọn **2 — IndexedDB qua `idb`**. Dữ liệu lớn (cuộc họp, mẫu tó
 - IndexedDB chỉ thuộc về origin của extension: **content script không ghi trực tiếp được** (trong content script, IndexedDB là của trang Meet) → content script đẩy phụ đề qua `chrome.storage.local`, trang extension chuyển vào DB.
 - Cần hàm chuyển dữ liệu từ 0.4 lên (một lần, khi cập nhật).
 - Cần đổi phiên bản schema DB khi thay đổi cấu trúc (`onupgradeneeded`).
+
+*Ghi chú khi triển khai (0.5):* phụ đề đi từ content script về background bằng `runtime.sendMessage` thay vì qua `chrome.storage.local` (tránh hai bên cùng đọc-sửa-ghi một khoá) — chi tiết trong [architecture.md](../architecture.md#ghi-dữ-liệu-từ-05).

@@ -63,7 +63,7 @@ src/
     background.ts            Service worker: mở side panel, OAuth Drive (gđ 6), đồng bộ (gđ 7)
     sidepanel/               Ghi, transcript, ghi chú, tóm tắt, chat (gđ 4)
     options/                 Trang cài đặt + lịch sử cuộc họp (gđ 1)
-    meeting.content/         Content script cho các trang họp — chỉ chọn bộ chuyển đổi theo URL
+    meeting.content.ts       Content script cho các trang họp — chọn bộ chuyển đổi theo URL
     offscreen/               Thu âm thanh tab (gđ 8)
     permission/              Trang xin quyền micro
   platforms/                 Bộ chuyển đổi theo nền tảng (chạy trong content script)
@@ -224,14 +224,23 @@ Object store: `meetings` (index `startedAt`, `meetingKey` duy nhất, `updatedAt
 
 **`chrome.storage.local`** — cài đặt nhỏ + kênh lệnh với content script:
 
+Từ 0.5 (khoá thật nằm trong `src/lib/settings.ts`):
+
 | Khoá | Nội dung |
 |---|---|
-| `settings` | `{ defaultLang, hideCaptions, selfName, providers: {...}, tasks: { summary, chat }, bot: { url, token } }` — phần không bí mật đồng bộ qua `chrome.storage.sync` (gđ 7); API key/token **không** đồng bộ |
-| `currentMeetingId` | Cuộc họp đang ghi |
-| `meetCapture`, `meetStatus` | Giữ như 0.4 |
-| `captionBuffer` | Phụ đề mới từ content script, side panel/background chuyển vào IndexedDB |
+| `currentMeetingId` | Cuộc họp đang ghi / đang hiển thị trong side panel |
+| `lang`, `hideCaptions`, `selfName`, `anthropicKey` | Cài đặt |
+| `meetCapture`, `meetStatus` | Kênh lệnh Ghi/Dừng với content script (như 0.4) |
 
-Content script **không** ghi thẳng IndexedDB của extension (IndexedDB trong content script thuộc origin của trang Meet) → vẫn đẩy qua `chrome.storage.local`, extension page chuyển vào DB.
+Dự kiến từ giai đoạn 1–7: gom cài đặt vào một khoá `settings` `{ defaultLang, hideCaptions, selfName, providers: {...}, tasks: { summary, chat }, bot: { url, token } }`; phần không bí mật đồng bộ qua `chrome.storage.sync` (gđ 7); API key/token **không** đồng bộ.
+
+### Ghi dữ liệu (từ 0.5)
+
+- Content script **không** ghi được IndexedDB của extension (IndexedDB trong content script thuộc origin của trang Meet) → phụ đề gửi bằng `runtime.sendMessage({ type: 'captions', batch })` về **background**; background là nơi duy nhất ghi phụ đề (`sources/captions.ts` → `ingest()`). Message đánh thức service worker nên side panel đóng vẫn ghi được.
+- Side panel ghi câu từ micro, ghi chú, tóm tắt cũng qua `ingest()` / `updateMeeting()`.
+- Hai ngữ cảnh cùng ghi → mọi thao tác ghi chạy dưới một khoá **Web Locks** (`navigator.locks`, dùng chung theo origin của extension) để không ghi đè lẫn nhau.
+- Sau mỗi lần ghi, `ingest` phát `{ type: 'updated', id }` trên `BroadcastChannel('meeting-assistant:meetings')` → side panel tải lại cuộc họp.
+- **Cùng một link Meet dùng lại nhiều lần** (họp định kỳ): `meetingKey` giống nhau nhưng là cuộc họp khác. `ingest` chỉ ghép vào cuộc họp cùng `meetingKey` **chưa kết thúc** và **có hoạt động trong 2 giờ gần nhất**; không thì tạo cuộc họp mới. Nút "Cuộc họp mới" kết thúc cuộc họp hiện tại.
 
 ### Luồng tóm tắt (gđ 2–3)
 
