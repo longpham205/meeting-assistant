@@ -1,12 +1,22 @@
 # Changelog
 
-Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo `version` trong `manifest.json`.
+Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo `version` trong `package.json` (từ 0.5; trước đó `manifest.json`).
 
-## [Chưa phát hành]
+## [0.5.0] — chưa phát hành (giai đoạn 0)
+
+### Thay đổi
+- Chuyển sang **WXT + Vite + TypeScript** ([ADR-0002](docs/decisions/0002-build-wxt-typescript.md)). Load extension từ `.output/chrome-mv3` sau `npm run build`.
+- **Lưu nhiều cuộc họp** trong IndexedDB ([ADR-0003](docs/decisions/0003-storage-indexeddb.md)); nút **Xoá** đổi thành **Cuộc họp mới** (kết thúc, không xoá).
+- **Nguồn transcript dạng plug-in** + một đường nạp dữ liệu chung `ingest()` ([ADR-0007](docs/decisions/0007-pluggable-transcript-sources.md)); phụ đề Meet gửi về background bằng message; Meet là một `PlatformAdapter`.
+- Cùng link Meet dùng lại (họp định kỳ) → tự tách cuộc họp mới nếu đã kết thúc hoặc 2 giờ không có hoạt động.
+- Tự chuyển dữ liệu 0.4 sang IndexedDB *(chỉ khi extension giữ nguyên ID — xem lưu ý cài đặt)*.
 
 ### Thêm
-- Bộ tài liệu dự án trong `docs/`: roadmap, kiến trúc, tích hợp Meet, dữ liệu & quyền riêng tư, kiểm thử, quyết định kỹ thuật (ADR).
-- Kế hoạch giai đoạn 7–9 (đồng bộ & chia sẻ qua Drive, nền tảng họp khác + nhận diện người nói, kết nối bot), hợp đồng nháp với bot (`docs/bot-integration.md`), ADR-0006 → 0008.
+- Test tự động (Vitest, 34 test): logic cuộc họp, `ingest`, chuyển dữ liệu 0.4.
+- Bộ tài liệu dự án trong `docs/`: roadmap 0–9, kiến trúc, tích hợp Meet, hợp đồng nháp với bot, dữ liệu & quyền riêng tư, kiểm thử, ADR 0001–0008.
+
+### Kiểm thử
+- Typecheck, 34/34 test, build: pass. Checklist thủ công trên Meet: *chưa chạy*.
 
 ## [0.4.0] — 2026-12-01
 

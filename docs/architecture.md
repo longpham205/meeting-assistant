@@ -1,8 +1,22 @@
 # Kiến trúc
 
-Cập nhật: 2026-12-01 · Áp dụng cho: 0.4.0 (hiện tại) và đích của giai đoạn 0–9.
+Cập nhật: 2026-12-02 · Hiện tại: **0.5.0** · Đích: giai đoạn 0–9.
 
-## Hiện tại (0.4.0)
+## Hiện tại (0.5.0)
+
+WXT + Vite + TypeScript. Đã triển khai phần giai đoạn 0 của [cấu trúc mục tiêu](#mục-tiêu-sau-giai-đoạn-09):
+
+| Phần | File |
+|---|---|
+| Entrypoints | `src/entrypoints/background.ts`, `sidepanel/`, `meeting.content.ts`, `permission/` |
+| Nền tảng | `src/platforms/meet.ts` (+ `types.ts`, `index.ts`) |
+| Nguồn transcript | `src/sources/mic.ts`, `src/sources/captions.ts` (+ `types.ts`) |
+| Lõi | `src/lib/types.ts`, `meeting.ts`, `db.ts`, `ingest.ts`, `settings.ts` |
+| Test | `tests/meeting.test.ts`, `tests/ingest.test.ts` |
+
+Cách ghi dữ liệu: [Ghi dữ liệu (từ 0.5)](#ghi-dữ-liệu-từ-05).
+
+## Bản cũ 0.4.0 (JS thuần, đã thay ở 0.5 — giữ để tham khảo)
 
 JavaScript thuần, không có bước build. Chrome Manifest V3.
 

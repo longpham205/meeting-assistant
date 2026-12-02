@@ -2,13 +2,35 @@
 
 Ghi transcript cuộc họp Google Meet kèm tên người nói, ghi chú có mốc thời gian và tóm tắt bằng AI — tất cả trong side panel của Chrome.
 
-Phiên bản: 0.4.0 · Lịch sử: [CHANGELOG.md](CHANGELOG.md) · Tài liệu: [docs/](docs/README.md) · Kế hoạch: [docs/roadmap.md](docs/roadmap.md)
+Phiên bản: 0.5.0 · Lịch sử: [CHANGELOG.md](CHANGELOG.md) · Tài liệu: [docs/](docs/README.md) · Kế hoạch: [docs/roadmap.md](docs/roadmap.md)
 
 ## Cài đặt
+Cần Node.js 20+.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run build
+```
+
 1. Mở `chrome://extensions`, bật **Developer mode**.
-2. Bấm **Load unpacked**, chọn thư mục này.
+2. Bấm **Load unpacked**, chọn thư mục **`.output/chrome-mv3`** (không phải thư mục gốc).
 3. Bấm icon extension trên thanh công cụ → side panel mở ra.
 4. Trong cuộc họp Google Meet: bấm **● Ghi**. Họp ngoài Meet: bấm **🎤 Micro** (lần đầu sẽ mở tab xin quyền micro → bấm **Cấp quyền micro** → quay lại bấm **Micro**).
+
+Sau mỗi lần sửa code: `npm run build` rồi bấm reload ↻ ở `chrome://extensions`. Khi phát triển có thể dùng `npm run dev` (tự build lại và mở Chrome riêng).
+
+## Phát triển
+
+| Lệnh | Việc |
+|---|---|
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm test` | Test tự động (Vitest) |
+| `npm run build` | Build ra `.output/chrome-mv3` |
+
+Cấu trúc mã nguồn: `src/entrypoints/` (background, side panel, content script, trang xin quyền) · `src/lib/` (dữ liệu, IndexedDB, logic thuần) · `src/sources/` (nguồn transcript) · `src/platforms/` (bộ chuyển đổi nền tảng họp). Chi tiết: [docs/architecture.md](docs/architecture.md).
 
 ## Tính năng
 - **Google Meet – nút "● Ghi":** extension tự bật phụ đề Meet, chọn ngôn ngữ phụ đề theo ô ngôn ngữ của extension, và (nếu tick "Ẩn phụ đề trên Meet") làm khung phụ đề trong suốt. Transcript ghi kèm **tên người nói**. "■ Dừng ghi" tắt phụ đề. Bấm Ghi trước khi vào họp cũng được — vào họp là tự bật.
@@ -17,10 +39,10 @@ Phiên bản: 0.4.0 · Lịch sử: [CHANGELOG.md](CHANGELOG.md) · Tài liệu:
 - **Tóm tắt AI (nút "✨ Tóm tắt"):** gửi ghi chú + transcript cho Claude (`claude-opus-5-5`) → biên bản gồm Tóm tắt / Quyết định / Việc cần làm / Còn bỏ ngỏ, theo ngôn ngữ đang chọn. Cần Claude API key (nhập trong "Cài đặt AI", chỉ lưu trên máy). Có phí theo token của tài khoản API.
 - Ghi chú gõ tay, tự gắn mốc thời gian.
 - Copy / tải file `.md` gồm ghi chú + transcript.
-- Dữ liệu lưu cục bộ (`chrome.storage.local`), đóng panel không mất.
+- **Lưu nhiều cuộc họp** trên máy (IndexedDB), đóng panel không mất. Nút **Cuộc họp mới** kết thúc cuộc họp hiện tại (không xoá); lần ghi tiếp theo tạo cuộc họp mới. *(Xem lại cuộc họp cũ: giai đoạn 1.)*
 
 ## Giới hạn
-- Phụ đề Meet: phụ thuộc giao diện Meet; Meet đổi giao diện thì cần sửa selector ở đầu `content/meet-captions.js` và nhãn nút trong `LABEL` của `content/meet-control.js`.
+- Phụ đề Meet: phụ thuộc giao diện Meet; Meet đổi giao diện thì cần sửa `SEL`/`LABEL` ở đầu `src/platforms/meet.ts`.
 - Ẩn phụ đề để lại một dải trống phía dưới video (Meet tự thu nhỏ video khi phụ đề bật).
 - Có phụ đề Meet thì chế độ Micro tự tắt để không ghi trùng.
 - Nút "Micro" chỉ nghe **micro của bạn**.

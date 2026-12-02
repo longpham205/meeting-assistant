@@ -9,7 +9,7 @@ Extension không có API chính thức của Meet → đọc và điều khiển
 1. **Ưu tiên `aria-label`, `role`, `data-value`** — ổn định hơn class CSS (class của Meet là chuỗi ngẫu nhiên như `a4cQT`, đổi theo bản build).
 2. `aria-label` phụ thuộc ngôn ngữ giao diện → luôn khai báo cả **tiếng Việt và tiếng Anh**.
 3. Class CSS chỉ dùng làm **phương án dự phòng**, và luôn có fallback đọc theo `innerText`.
-4. Mọi selector gom ở **đầu file** (`SEL` trong meet-captions, `LABEL` trong meet-control) — sửa một chỗ.
+4. Mọi selector gom ở **đầu file** (`SEL` và `LABEL` ở đầu `src/platforms/meet.ts`) — sửa một chỗ.
 
 ## Đã khảo sát
 
@@ -61,7 +61,7 @@ Cần cho `observeSpeakerActivity` (giai đoạn 8). Trên Meet không bắt bu�
 
 - Meet **sửa câu liên tục** khi đang nói (thêm/bỏ dấu câu, sửa từ) → so sánh câu sau khi bỏ dấu câu, không so chuỗi thô.
 - Câu dài bị **cắt bớt phần đầu** → khi phần đầu khác hẳn thì tách thành dòng mới.
-- Logic trong `isSameUtterance()` (meet-captions.js); có test ở giai đoạn 0.
+- Logic trong `isSameUtterance()` (`src/lib/meeting.ts`); có test trong `tests/meeting.test.ts`.
 
 ## Khi Meet đổi giao diện — cách sửa
 

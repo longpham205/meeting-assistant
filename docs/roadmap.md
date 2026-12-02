@@ -50,11 +50,11 @@ Chi tiết: [../CHANGELOG.md](../CHANGELOG.md).
 - Test tự động cho logic thuần: gộp câu phụ đề, định dạng thời gian, xuất Markdown, `ingest()` (ghép theo `meetingKey`, chống trùng).
 
 **Tiêu chí hoàn thành**
-- [ ] `npm run build`, `npm run typecheck`, `npm test` đều pass.
+- [x] `npm run build`, `npm run typecheck`, `npm test` đều pass.
 - [ ] Checklist thủ công trong [testing.md](testing.md) pass trên Meet thật.
 - [ ] Ghi 2 cuộc họp liên tiếp → cả 2 còn trong IndexedDB, dữ liệu không lẫn nhau.
 - [ ] Cập nhật từ 0.4 → dữ liệu cuộc họp đang có vẫn còn.
-- [ ] Test: một nguồn giả (fake `TranscriptSource`) đẩy dữ liệu → hiện trong side panel và lưu DB mà không sửa code lưu trữ/hiển thị.
+- [x] Test: một nguồn giả (fake `TranscriptSource`) đẩy dữ liệu → hiện trong side panel và lưu DB mà không sửa code lưu trữ/hiển thị.
 
 ---
 
