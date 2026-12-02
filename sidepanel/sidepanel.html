@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Meeting Assistant</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="row">
+      <button id="toggle" class="primary" title="Ghi cuộc họp Google Meet (tự bật phụ đề)">● Ghi</button>
+      <select id="lang" title="Ngôn ngữ">
+        <option value="vi-VN">Tiếng Việt</option>
+        <option value="en-US">English</option>
+      </select>
+      <button id="mic" title="Chỉ nghe micro của bạn — dùng khi họp ngoài Google Meet">🎤 Micro</button>
+      <span id="timer">00:00</span>
+    </div>
+    <label class="row check"><input type="checkbox" id="hide-cc" checked> Ẩn phụ đề trên Meet</label>
+    <label class="row self-name">Tên của bạn
+      <input id="self-name" placeholder="Tự điền từ Meet (mở danh sách Mọi người)" autocomplete="off">
+    </label>
+    <p id="status">Mở Google Meet rồi bấm "Ghi". Họp ngoài Meet thì dùng "Micro" (chỉ nghe giọng bạn).</p>
+  </header>
+
+  <section>
+    <h3>Transcript</h3>
+    <div id="transcript" aria-live="polite"></div>
+    <p id="interim"></p>
+  </section>
+
+  <section>
+    <h3>Ghi chú</h3>
+    <form id="note-form">
+      <input id="note-input" placeholder="Gõ ghi chú rồi Enter…" autocomplete="off">
+    </form>
+    <ul id="notes"></ul>
+  </section>
+
+  <section>
+    <div class="row">
+      <h3>Tóm tắt AI</h3>
+      <button id="summarize">✨ Tóm tắt</button>
+    </div>
+    <div id="summary"></div>
+    <details id="ai-settings">
+      <summary>Cài đặt AI</summary>
+      <label class="row self-name">Claude API key
+        <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off">
+      </label>
+      <p class="hint">Key chỉ lưu trên máy này. Tạo key tại console.anthropic.com.</p>
+    </details>
+  </section>
+
+  <footer class="row">
+    <button id="copy">Copy</button>
+    <button id="export">Tải .md</button>
+    <button id="clear" class="danger">Xoá</button>
+  </footer>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
