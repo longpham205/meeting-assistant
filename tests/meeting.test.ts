@@ -1,0 +1,215 @@
+import { describe, expect, test } from 'vitest';
+import {
+  applyEntries,
+  createMeeting,
+  formatElapsed,
+  isSameUtterance,
+  MEETING_IDLE_MS,
+  migrateLegacy,
+  pickActiveMeeting,
+  toMarkdown,
+} from '../src/lib/meeting';
+import type { IncomingEntry, Meeting } from '../src/lib/types';
+
+const startedAt = Date.UTC(2026, 0, 1);
+
+function makeMeeting(overrides: Partial<Meeting> = {}): Meeting {
+  return { ...createMeeting({ meetingKey: 'meet:abc-defg-hij', lang: 'vi-VN', startedAt }), ...overrides };
+}
+
+function entry(sourceEntryId: string, text: string, at = startedAt): IncomingEntry {
+  return { sourceEntryId, text, at, final: true };
+}
+
+describe('formatElapsed', () => {
+  test.each([
+    [0, '00:00'],
+    [65_000, '01:05'],
+    [3_725_000, '1:02:05'],
+    [-1_000, '00:00'],
+  ])('formats %i ms as %s', (ms, expected) => {
+    expect(formatElapsed(ms)).toBe(expected);
+  });
+});
+
+describe('isSameUtterance', () => {
+  test.each([
+    ['Alo.', 'Alo 1.'],
+    ['Alo 1.', 'Alo 1, 2, 4.'],
+    ['Alo 1, 2, 4.', 'Alo 1 2 4 alo.'],
+    ['Alo 1 2 4 alo.', 'Alo 1 2 4 alo alo.'],
+    ['Alo 1 2 4 alo alo.', 'Alo 1 2 3 4 alo alo.'],
+  ])(
+    'treats "%s" and its revision "%s" as the same utterance',
+    (previous, revision) => {
+      expect(isSameUtterance(previous, revision)).toBe(true);
+    },
+  );
+
+  test('rejects a different opening after a long utterance', () => {
+    expect(isSameUtterance('The agenda begins with a review of our previous decisions.', 'Please welcome our guests.')).toBe(false);
+  });
+});
+
+describe('applyEntries', () => {
+  test('inserts entries in timestamp order, ignoring empty text and setting updatedAt', () => {
+    const meeting = makeMeeting();
+    const now = startedAt + 5_000;
+    const updated = applyEntries(meeting, 'caption', [
+      entry('later', 'Second', startedAt + 2_000),
+      entry('empty', ''),
+      entry('blank', ' \t\n '),
+      entry('earlier', 'First', startedAt + 1_000),
+    ], now);
+
+    expect(updated.entries).toMatchObject([
+      { source: 'caption', sourceEntryId: 'earlier', text: 'First', at: startedAt + 1_000 },
+      { source: 'caption', sourceEntryId: 'later', text: 'Second', at: startedAt + 2_000 },
+    ]);
+    expect(updated.updatedAt).toBe(now);
+    expect(meeting.entries).toEqual([]);
+    expect(meeting.updatedAt).toBe(startedAt);
+  });
+
+  test('updates the matching entry without duplicating it or mutating the original meeting', () => {
+    const meeting = applyEntries(makeMeeting(), 'caption', [entry('line', 'Draft')], startedAt);
+    const original = structuredClone(meeting);
+    const now = startedAt + 1_000;
+
+    const updated = applyEntries(meeting, 'caption', [entry('line', 'Revised', now)], now);
+
+    expect(updated).not.toBe(meeting);
+    expect(updated.entries).toEqual([{ ...original.entries[0], text: 'Revised' }]);
+    expect(updated.updatedAt).toBe(now);
+    expect(meeting).toEqual(original);
+  });
+
+  test('keeps entries with the same sourceEntryId from different sources', () => {
+    const meeting = applyEntries(makeMeeting(), 'caption', [entry('line', 'Caption')], startedAt);
+    const now = startedAt + 1_000;
+    const updated = applyEntries(meeting, 'mic', [entry('line', 'Microphone', now)], now);
+
+    expect(updated.entries).toMatchObject([
+      { source: 'caption', sourceEntryId: 'line', text: 'Caption' },
+      { source: 'mic', sourceEntryId: 'line', text: 'Microphone' },
+    ]);
+  });
+
+  test('returns the identical meeting when the batch makes no changes', () => {
+    const meeting = applyEntries(makeMeeting(), 'caption', [entry('line', 'Same text')], startedAt);
+
+    expect(applyEntries(meeting, 'caption', [entry('line', ' Same text '), entry('blank', ' ')], startedAt + 1_000))
+      .toBe(meeting);
+  });
+});
+
+describe('pickActiveMeeting', () => {
+  const now = startedAt + MEETING_IDLE_MS + 1_000;
+  const inactive = [
+    makeMeeting({ updatedAt: now, endedAt: now }),
+    makeMeeting({ updatedAt: now, deletedAt: now }),
+    makeMeeting({ updatedAt: now - MEETING_IDLE_MS - 1 }),
+  ];
+
+  test('returns the most recently updated active meeting', () => {
+    const older = makeMeeting({ updatedAt: now - 500 });
+    const newer = makeMeeting({ updatedAt: now - 100 });
+
+    expect(pickActiveMeeting([older, ...inactive, newer], now)).toBe(newer);
+  });
+
+  test('returns undefined when there are no active meetings', () => {
+    expect(pickActiveMeeting(inactive, now)).toBeUndefined();
+    expect(pickActiveMeeting([], now)).toBeUndefined();
+  });
+});
+
+describe('toMarkdown', () => {
+  test('replaces both self labels using the explicit name or the meeting name', () => {
+    const meeting = applyEntries(makeMeeting({ selfName: 'Linh' }), 'caption', [
+      { ...entry('vi-self', 'Xin chào'), speaker: 'Bạn' },
+      { ...entry('en-self', 'Hello'), speaker: 'You' },
+      { ...entry('guest', 'Hi'), speaker: 'Pat' },
+    ], startedAt);
+
+    const explicit = toMarkdown(meeting, { selfName: 'Minh' });
+    expect(explicit).toContain('**Minh:** Xin chào');
+    expect(explicit).toContain('**Minh:** Hello');
+    expect(explicit).toContain('**Pat:** Hi');
+
+    const fallback = toMarkdown(meeting);
+    expect(fallback).toContain('**Linh:** Xin chào');
+    expect(fallback).toContain('**Linh:** Hello');
+    expect(fallback).toContain('**Pat:** Hi');
+  });
+
+  test('includes a summary only when one exists and summaries are enabled', () => {
+    const meeting = makeMeeting({ summaries: [
+      { templateId: 'content', provider: 'anthropic', model: 'example', createdAt: startedAt, text: 'Agreed to follow up.' },
+    ] });
+
+    expect(toMarkdown(meeting)).toContain('## Tóm tắt\n\nAgreed to follow up.');
+    expect(toMarkdown(meeting, { withSummary: true })).toContain('## Tóm tắt');
+    expect(toMarkdown(meeting, { withSummary: false })).not.toContain('## Tóm tắt');
+    expect(toMarkdown(makeMeeting(), { withSummary: true })).not.toContain('## Tóm tắt');
+  });
+
+  test('uses elapsed times for notes and transcript and filters by primarySource', () => {
+    let meeting = makeMeeting({
+      primarySource: 'caption',
+      notes: [{ id: 'note', at: startedAt + 65_000, text: 'Follow-up' }],
+    });
+    meeting = applyEntries(meeting, 'caption', [entry('caption', 'Caption text', startedAt + 3_725_000)], startedAt);
+    meeting = applyEntries(meeting, 'mic', [entry('mic', 'Microphone text', startedAt + 2_000)], startedAt);
+
+    const markdown = toMarkdown(meeting);
+    expect(markdown).toContain('- [01:05] Follow-up');
+    expect(markdown).toContain('- [1:02:05] Caption text');
+    expect(markdown).not.toContain('Microphone text');
+    expect(toMarkdown({ ...meeting, primarySource: undefined })).toContain('- [00:02] Microphone text');
+  });
+
+  test('shows placeholders when notes and transcript are empty', () => {
+    const markdown = toMarkdown(makeMeeting());
+
+    expect(markdown).toContain('## Ghi chú\n\n_(trống)_');
+    expect(markdown).toContain('## Transcript\n\n_(trống)_');
+  });
+});
+
+describe('migrateLegacy', () => {
+  test('returns null for missing or empty legacy data', () => {
+    expect(migrateLegacy(undefined, undefined, undefined)).toBeNull();
+    expect(migrateLegacy({ startTime: null, transcript: [], notes: [], summary: '' }, [], undefined)).toBeNull();
+  });
+
+  test('migrates captions, microphone transcript, notes, and the summary', () => {
+    const meeting = migrateLegacy({
+      startTime: startedAt,
+      transcript: [{ t: 2_000, text: 'From microphone' }],
+      notes: [{ t: 3_000, text: 'Follow-up' }],
+      summary: 'Legacy summary',
+    }, [{ id: 'caption', at: startedAt + 1_000, speaker: 'Pat', text: 'From Meet' }], 'Linh');
+
+    expect(meeting).not.toBeNull();
+    expect(meeting?.meetingKey).toMatch(/^meet:legacy-/);
+    expect(meeting?.entries).toMatchObject([
+      { source: 'caption', sourceEntryId: 'caption', at: startedAt + 1_000, speaker: 'Pat', text: 'From Meet' },
+      { source: 'mic', at: startedAt + 2_000, text: 'From microphone' },
+    ]);
+    expect(meeting?.notes).toMatchObject([{ at: startedAt + 3_000, text: 'Follow-up' }]);
+    expect(meeting?.summaries[0]?.text).toBe('Legacy summary');
+    expect(meeting?.endedAt).toBe(startedAt + 3_000);
+  });
+
+  test('uses a mic key without captions and ends at the latest transcript entry', () => {
+    const meeting = migrateLegacy({
+      startTime: startedAt,
+      transcript: [{ t: 4_000, text: 'Last words' }],
+      notes: [{ t: 1_000, text: 'Earlier note' }],
+    }, [], undefined);
+
+    expect(meeting?.meetingKey).toMatch(/^mic:legacy-/);
+    expect(meeting?.endedAt).toBe(startedAt + 4_000);
+  });
+});
