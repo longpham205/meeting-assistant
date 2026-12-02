@@ -1,13 +1,13 @@
 # Roadmap
 
-Cập nhật: 2026-12-02 (giai đoạn 0 xong, thêm giai đoạn 10) · Phiên bản hiện tại: **0.5.0**
+Cập nhật: 2026-12-02 (giai đoạn 0 xong, thêm giai đoạn 10) · Phiên bản hiện tại: **0.6.0**
 
 ## Tổng quan
 
 | # | Giai đoạn | Phụ thuộc | Ước lượng | Trạng thái |
 |---|---|---|---|---|
 | 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Xong (0.5.0) |
-| 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Đang làm |
+| 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Xong (0.6.0) |
 | 2 | Nhiều kiểu tóm tắt (nội dung, bàn giao nhiệm vụ…) | 1 | vài giờ | Chưa bắt đầu |
 | 3 | Nhiều nhà cung cấp AI (Claude, ChatGPT, Gemini, Grok, Groq…) | 1 | ~1 ngày | Chưa bắt đầu |
 | 4 | Hỏi trợ lý về cuộc họp (gõ + giọng nói) | 3 | ~1 ngày | Chưa bắt đầu |
@@ -74,10 +74,10 @@ Chi tiết: [../CHANGELOG.md](../CHANGELOG.md).
 Side panel có nút ⚙ mở trang cài đặt; phần "Cài đặt AI" trong side panel chuyển hết sang trang này.
 
 **Tiêu chí hoàn thành**
-- [ ] Mọi cài đặt đổi ở trang cài đặt có hiệu lực ngay trong side panel đang mở.
-- [ ] Mở lại cuộc họp cũ → xem transcript, ghi chú, tóm tắt; tóm tắt lại được.
-- [ ] "Kiểm tra kết nối" báo rõ: thành công / key sai / hết hạn mức / lỗi mạng.
-- [ ] Xoá toàn bộ dữ liệu có bước xác nhận ngay trên trang.
+- [x] Mọi cài đặt đổi ở trang cài đặt có hiệu lực ngay trong side panel đang mở.
+- [x] Mở lại cuộc họp cũ → xem transcript, ghi chú, tóm tắt; tóm tắt lại được.
+- [x] "Kiểm tra kết nối" báo rõ: thành công / key sai / hết hạn mức / lỗi mạng.
+- [x] Xoá toàn bộ dữ liệu có bước xác nhận ngay trên trang (gõ "XOÁ").
 
 ---
 
