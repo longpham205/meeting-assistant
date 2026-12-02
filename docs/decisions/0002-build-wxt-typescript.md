@@ -1,6 +1,6 @@
 # ADR-0002: Chuyển sang WXT + Vite + TypeScript
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Chấp nhận (2026-12-02)
 - **Ngày:** 2026-12-01
 - **Giai đoạn:** 0
 

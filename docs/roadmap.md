@@ -6,7 +6,7 @@ Cập nhật: 2026-12-01 (thêm giai đoạn 7–9) · Phiên bản hiện tại
 
 | # | Giai đoạn | Phụ thuộc | Ước lượng | Trạng thái |
 |---|---|---|---|---|
-| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Chưa bắt đầu |
+| 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Đang làm |
 | 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Chưa bắt đầu |
 | 2 | Nhiều kiểu tóm tắt (nội dung, bàn giao nhiệm vụ…) | 1 | vài giờ | Chưa bắt đầu |
 | 3 | Nhiều nhà cung cấp AI (Claude, ChatGPT, Gemini, Grok, Groq…) | 1 | ~1 ngày | Chưa bắt đầu |

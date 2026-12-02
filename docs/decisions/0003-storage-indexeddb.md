@@ -1,6 +1,6 @@
 # ADR-0003: Lưu cuộc họp và tài liệu trong IndexedDB
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Chấp nhận (2026-12-02)
 - **Ngày:** 2026-12-01
 - **Giai đoạn:** 0 (cuộc họp), 5 (tài liệu)
 
