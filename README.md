@@ -36,7 +36,7 @@ Cấu trúc mã nguồn: `src/entrypoints/` (background, side panel, content scr
 - **Google Meet – nút "● Ghi":** extension tự bật phụ đề Meet, chọn ngôn ngữ phụ đề theo ô ngôn ngữ của extension, và (nếu tick "Ẩn phụ đề trên Meet") làm khung phụ đề trong suốt. Transcript ghi kèm **tên người nói**. "■ Dừng ghi" tắt phụ đề. Bấm Ghi trước khi vào họp cũng được — vào họp là tự bật.
 - Đổi ngôn ngữ hoặc tick/bỏ tick ẩn phụ đề trong lúc đang ghi → áp dụng ngay.
 - Nút "🎤 Micro": transcript realtime từ micro của bạn (Web Speech API của Chrome, cần Internet) — dùng khi họp ngoài Meet.
-- **Tóm tắt AI (nút "✨ Tóm tắt"):** gửi ghi chú + transcript cho Claude (`claude-opus-5-5`) → biên bản gồm Tóm tắt / Quyết định / Việc cần làm / Còn bỏ ngỏ, theo ngôn ngữ đang chọn. Cần Claude API key (nhập trong "Cài đặt AI", chỉ lưu trên máy). Có phí theo token của tài khoản API.
+- **Tóm tắt AI (nút "✨ Tóm tắt"):** gửi ghi chú + transcript cho Claude (`claude-opus-5-5`) → biên bản gồm Tóm tắt / Quyết định / Việc cần làm / Còn bỏ ngỏ, theo ngôn ngữ đang chọn. Cần Claude API key (nhập ở trang cài đặt: ⚙ → Trợ lý AI; chỉ lưu trên máy). Có phí theo token của tài khoản API.
 - Ghi chú gõ tay, tự gắn mốc thời gian.
 - Copy / tải file `.md` gồm ghi chú + transcript.
 - **Lưu nhiều cuộc họp** trên máy (IndexedDB), đóng panel không mất. Nút **Cuộc họp mới** kết thúc cuộc họp hiện tại (không xoá); lần ghi tiếp theo tạo cuộc họp mới. Xem lại, tìm kiếm, đổi tên, tóm tắt lại, xuất hoặc xoá cuộc họp cũ trong **trang cài đặt** (⚙ → Lịch sử cuộc họp).
