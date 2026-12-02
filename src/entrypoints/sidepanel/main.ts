@@ -9,7 +9,7 @@ import {
   updateMeeting,
   type MeetingEvent,
 } from '../../lib/ingest';
-import { addNote, formatElapsed, latestSummary, newId, toMarkdown, visibleEntries } from '../../lib/meeting';
+import { addNote, formatElapsed, latestSummary, newId, timeLabel, toMarkdown, visibleEntries, type TimeMode } from '../../lib/meeting';
 import { KEYS, type MeetCapture, type MeetStatus } from '../../lib/settings';
 import type { Lang, Meeting } from '../../lib/types';
 import { MicSource } from '../../sources/mic';
@@ -28,8 +28,10 @@ const noteInput = document.querySelector<HTMLInputElement>('#note-input')!;
 const selfNameInput = document.querySelector<HTMLInputElement>('#self-name')!;
 const summaryEl = document.querySelector('#summary')!;
 const summarizeBtn = document.querySelector<HTMLButtonElement>('#summarize')!;
-const apiKeyInput = document.querySelector<HTMLInputElement>('#api-key')!;
+const timeModeSel = document.querySelector<HTMLSelectElement>('#time-mode')!;
 const clearBtn = document.querySelector<HTMLButtonElement>('#clear')!;
+
+let timeMode: TimeMode = 'elapsed';
 
 let currentMeetingId: string | undefined;
 let meeting: Meeting | undefined;
@@ -78,12 +80,11 @@ function renderMeeting(): void {
   const notes = document.createDocumentFragment();
   if (meeting) {
     for (const entry of visibleEntries(meeting)) {
-      const elapsed = formatElapsed(entry.at - meeting.startedAt);
-      transcript.append(line(elapsed, entry.text, entry.speaker));
+      transcript.append(line(timeLabel(entry.at, meeting.startedAt, timeMode), entry.text, entry.speaker));
     }
     for (const note of meeting.notes) {
       const item = document.createElement('li');
-      item.append(line(formatElapsed(note.at - meeting.startedAt), note.text));
+      item.append(line(timeLabel(note.at, meeting.startedAt, timeMode), note.text));
       notes.append(item);
     }
   }
@@ -197,7 +198,14 @@ hideChk.addEventListener('change', () => {
   else saveSetting(KEYS.hideCaptions, hide);
 });
 selfNameInput.addEventListener('change', () => saveSetting(KEYS.selfName, selfNameInput.value.trim()));
-apiKeyInput.addEventListener('change', () => saveSetting(KEYS.anthropicKey, apiKeyInput.value.trim()));
+timeModeSel.addEventListener('change', () => {
+  timeMode = timeModeSel.value === 'clock' ? 'clock' : 'elapsed';
+  renderMeeting();
+  saveSetting(KEYS.timeMode, timeMode);
+});
+document.querySelector('#open-settings')!.addEventListener('click', () => {
+  void browser.runtime.openOptionsPage().catch(showError);
+});
 
 async function stopMic(status?: string): Promise<void> {
   const source = mic;
@@ -321,7 +329,7 @@ clearBtn.addEventListener('click', async () => {
 
 function exportMarkdown(): string {
   return meeting
-    ? toMarkdown(meeting, { selfName: selfNameInput.value.trim() })
+    ? toMarkdown(meeting, { selfName: selfNameInput.value.trim(), timeMode })
     : '# Cuộc họp \n\n## Ghi chú\n\n_(trống)_\n\n## Transcript\n\n_(trống)_\n';
 }
 
@@ -344,11 +352,17 @@ document.querySelector('#export')!.addEventListener('click', () => {
 });
 
 summarizeBtn.addEventListener('click', async () => {
-  const key = apiKeyInput.value.trim();
+  let key = '';
+  try {
+    const saved = await browser.storage.local.get(KEYS.anthropicKey);
+    key = typeof saved[KEYS.anthropicKey] === 'string' ? (saved[KEYS.anthropicKey] as string).trim() : '';
+  } catch (error) {
+    showError(error);
+    return;
+  }
   if (!key) {
-    document.querySelector<HTMLDetailsElement>('#ai-settings')!.open = true;
-    apiKeyInput.focus();
-    setStatus('Nhập Claude API key trong "Cài đặt AI" trước.');
+    setStatus('Chưa có Claude API key — đã mở trang cài đặt để nhập.');
+    void browser.runtime.openOptionsPage().catch(showError);
     return;
   }
   const active = meeting;
@@ -360,7 +374,7 @@ summarizeBtn.addEventListener('click', async () => {
   setStatus('Đang tóm tắt… (có thể mất 10–60 giây)');
   try {
     const { lang, selfName } = context();
-    const result = await requestSummary(key, lang, toMarkdown(active, { withSummary: false, selfName }));
+    const result = await requestSummary(key, lang, toMarkdown(active, { withSummary: false, selfName, timeMode }));
     if ('error' in result) {
       setStatus(result.error);
       return;
@@ -394,7 +408,7 @@ summarizeBtn.addEventListener('click', async () => {
 
 const settingKeys = [
   KEYS.currentMeetingId, KEYS.meetCapture, KEYS.lang, KEYS.hideCaptions,
-  KEYS.selfName, KEYS.anthropicKey,
+  KEYS.selfName, KEYS.timeMode,
 ];
 
 function applySetting(key: string, value: unknown, liveUpdate: boolean): void {
@@ -424,10 +438,10 @@ function applySetting(key: string, value: unknown, liveUpdate: boolean): void {
         selfNameInput.value = typeof value === 'string' ? value : '';
       }
       break;
-    case KEYS.anthropicKey:
-      if (document.activeElement !== apiKeyInput) {
-        apiKeyInput.value = typeof value === 'string' ? value : '';
-      }
+    case KEYS.timeMode:
+      timeMode = value === 'clock' ? 'clock' : 'elapsed';
+      timeModeSel.value = timeMode;
+      renderMeeting();
       break;
   }
 }

@@ -9,6 +9,8 @@ export const KEYS = {
   lang: 'lang',
   /** Ô "Ẩn phụ đề trên Meet" (boolean). */
   hideCaptions: 'hideCaptions',
+  /** Mốc thời gian: 'elapsed' (từ lúc ghi) | 'clock' (giờ thực). */
+  timeMode: 'timeMode',
   anthropicKey: 'anthropicKey',
   /** Lệnh từ side panel cho content script: bật/tắt phụ đề, ngôn ngữ, ẩn khung. */
   meetCapture: 'meetCapture',

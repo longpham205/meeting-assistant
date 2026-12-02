@@ -18,6 +18,19 @@ export function formatElapsed(ms: number): string {
   return h ? `${h}:${m}:${sec}` : `${m}:${sec}`;
 }
 
+/** Cách hiển thị mốc thời gian: tính từ lúc bắt đầu ghi, hoặc giờ thực trên đồng hồ. */
+export type TimeMode = 'elapsed' | 'clock';
+
+/** ms epoch → "HH:mm:ss" theo giờ máy. */
+export function formatClock(at: number): string {
+  const d = new Date(at);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+export function timeLabel(at: number, startedAt: number, mode: TimeMode): string {
+  return mode === 'clock' ? formatClock(at) : formatElapsed(at - startedAt);
+}
+
 /** Chữ thường, bỏ dấu câu, gộp khoảng trắng — để so câu khi Meet sửa dấu câu liên tục. */
 export const normalizeText = (s: string): string =>
   s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
@@ -31,6 +44,26 @@ export function isSameUtterance(oldText: string, newText: string): boolean {
   if (a.length < 30) return true;
   const head = a.split(' ').slice(0, 2).join(' ');
   return normalizeText(newText).startsWith(head);
+}
+
+/** Khối phụ đề không đổi lâu hơn chừng này → phần nói tiếp theo là câu mới (Meet gom lời cùng một người vào một khối). */
+export const CAPTION_PAUSE_MS = 4000;
+
+/**
+ * Phần mới của `text` sau đoạn `base` đã chốt (cùng một khối phụ đề đang dài ra).
+ * Dò theo vài từ cuối của `base` (bỏ dấu câu) nên chịu được việc Meet sửa dấu câu / cắt bớt phần đầu khối.
+ * Không tìm thấy mốc → coi cả `text` là mới.
+ */
+export function captionDelta(base: string, text: string): string {
+  const baseWords = normalizeText(base).split(' ').filter(Boolean);
+  if (!baseWords.length) return text.trim();
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const normWords = words.map(normalizeText);
+  const anchor = baseWords.slice(-3);
+  for (let i = normWords.length - anchor.length; i >= 0; i--) {
+    if (anchor.every((w, k) => normWords[i + k] === w)) return words.slice(i + anchor.length).join(' ');
+  }
+  return text.trim();
 }
 
 export function platformOfKey(meetingKey: string): Platform {
@@ -126,10 +159,13 @@ export function latestSummary(meeting: Meeting): string {
 }
 
 /** Xuất Markdown: Tóm tắt (tuỳ chọn) → Ghi chú → Transcript. */
-export function toMarkdown(meeting: Meeting, opts: { selfName?: string; withSummary?: boolean } = {}): string {
-  const { withSummary = true } = opts;
+export function toMarkdown(
+  meeting: Meeting,
+  opts: { selfName?: string; withSummary?: boolean; timeMode?: TimeMode } = {},
+): string {
+  const { withSummary = true, timeMode = 'elapsed' } = opts;
   const selfName = opts.selfName || meeting.selfName;
-  const t = (at: number) => formatElapsed(at - meeting.startedAt);
+  const t = (at: number) => timeLabel(at, meeting.startedAt, timeMode);
   const date = new Date(meeting.startedAt).toLocaleString('vi-VN');
   const summaryText = latestSummary(meeting);
   const summary = withSummary && summaryText ? `## Tóm tắt\n\n${summaryText}\n\n` : '';

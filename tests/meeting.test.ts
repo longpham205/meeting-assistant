@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
   applyEntries,
+  captionDelta,
   createMeeting,
+  formatClock,
   formatElapsed,
+  timeLabel,
   isSameUtterance,
   MEETING_IDLE_MS,
   migrateLegacy,
@@ -211,5 +214,59 @@ describe('migrateLegacy', () => {
 
     expect(meeting?.meetingKey).toMatch(/^mic:legacy-/);
     expect(meeting?.endedAt).toBe(startedAt + 4_000);
+  });
+});
+
+describe('captionDelta', () => {
+  test('returns the whole text when nothing is committed yet', () => {
+    expect(captionDelta('', '  Alo một hai ba ')).toBe('Alo một hai ba');
+  });
+
+  test('returns only the words spoken after the committed part of a growing Meet block', () => {
+    const base = 'Alo Alo Alo Anh Dũng ăn cơm.';
+    expect(captionDelta(base, 'Alo Alo Alo Anh Dũng ăn cơm. Hết hạn mức rồi')).toBe('Hết hạn mức rồi');
+  });
+
+  test('ignores punctuation Meet adds to the committed part afterwards', () => {
+    expect(captionDelta('Hôm nay mình họp về kế hoạch', 'Hôm nay, mình họp về kế hoạch. Anh Long gửi bảng giá')).toBe('Anh Long gửi bảng giá');
+  });
+
+  test('still finds the new part when Meet trims the start of a long block', () => {
+    const base = 'một hai ba bốn năm sáu bảy tám chín mười';
+    expect(captionDelta(base, 'bảy tám chín mười mười một mười hai')).toBe('mười một mười hai');
+  });
+
+  test('returns empty when Meet only revised the committed part', () => {
+    expect(captionDelta('Alo một hai ba', 'Alo một hai ba.')).toBe('');
+  });
+
+  test('treats the text as new when the committed words are gone entirely', () => {
+    expect(captionDelta('nội dung cũ hoàn toàn', 'chủ đề khác hẳn')).toBe('chủ đề khác hẳn');
+  });
+});
+
+describe('time modes', () => {
+  test('formatClock gives local HH:mm:ss', () => {
+    const at = new Date(2026, 11, 2, 9, 5, 7).getTime();
+    expect(formatClock(at)).toBe('09:05:07');
+  });
+
+  test('timeLabel switches between elapsed and clock time', () => {
+    const start = new Date(2026, 11, 2, 9, 0, 0).getTime();
+    const at = start + 65_000;
+    expect(timeLabel(at, start, 'elapsed')).toBe('01:05');
+    expect(timeLabel(at, start, 'clock')).toBe('09:01:05');
+  });
+
+  test('toMarkdown uses the requested time mode', () => {
+    const start = new Date(2026, 11, 2, 9, 0, 0).getTime();
+    const meeting = applyEntries(
+      { ...createMeeting({ meetingKey: 'meet:abc-defg-hij', lang: 'vi-VN', startedAt: start }) },
+      'caption',
+      [{ sourceEntryId: 'a', at: start + 65_000, speaker: 'An', text: 'Xin chào', final: true }],
+      start,
+    );
+    expect(toMarkdown(meeting)).toContain('- [01:05] **An:** Xin chào');
+    expect(toMarkdown(meeting, { timeMode: 'clock' })).toContain('- [09:01:05] **An:** Xin chào');
   });
 });

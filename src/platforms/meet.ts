@@ -1,5 +1,5 @@
 // Google Meet. Selector đã khảo sát: docs/meet-integration.md — Meet đổi giao diện thì sửa SEL/LABEL ở đây.
-import { isSameUtterance } from '../lib/meeting';
+import { CAPTION_PAUSE_MS, captionDelta, isSameUtterance } from '../lib/meeting';
 import type { MeetCapture } from '../lib/settings';
 import type { IncomingEntry } from '../lib/types';
 import type { PlatformAdapter } from './types';
@@ -114,8 +114,10 @@ export const meetAdapter: PlatformAdapter = {
   isInMeeting: () => !!findButton(LABEL.tray),
 
   observeCaptions(cb) {
-    // block element → câu đang cập nhật
-    const blockEntry = new WeakMap<Element, IncomingEntry>();
+    // Mỗi khối phụ đề của Meet = lời liên tiếp của một người, chữ dài dần ra.
+    // entry: câu đang cập nhật; base: phần chữ của khối đã thuộc các câu trước; lastText/lastChangeAt: để nhận ra lúc ngừng nói.
+    interface BlockState { speaker: string; entry: IncomingEntry | null; base: string; lastText: string; lastChangeAt: number }
+    const blocks = new WeakMap<Element, BlockState>();
     const pending = new Map<string, IncomingEntry>();
     let scanQueued = false;
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -132,21 +134,34 @@ export const meetAdapter: PlatformAdapter = {
       scanQueued = false;
       const container = findContainer();
       if (!container) return;
-      let blocks: ArrayLike<Element> = container.querySelectorAll(SEL.block);
-      if (!blocks.length) blocks = container.children;
-      for (const block of Array.from(blocks)) {
+      let blockEls: ArrayLike<Element> = container.querySelectorAll(SEL.block);
+      if (!blockEls.length) blockEls = container.children;
+      const now = Date.now();
+      for (const block of Array.from(blockEls)) {
         const data = readBlock(block);
         if (!data?.text) continue;
-        let entry = blockEntry.get(block);
-        // Meet sửa câu liên tục; chỉ tách câu mới khi đổi người nói hoặc phần đầu câu khác hẳn
-        const continues = entry && entry.speaker === data.speaker && isSameUtterance(entry.text, data.text);
-        if (!entry || !continues) {
-          entry = { sourceEntryId: `${Date.now()}-${entryCounter++}`, at: Date.now(), speaker: data.speaker, text: '', final: false };
-          blockEntry.set(block, entry);
+        let state = blocks.get(block);
+        if (!state || state.speaker !== data.speaker) {
+          state = { speaker: data.speaker, entry: null, base: '', lastText: '', lastChangeAt: now };
+          blocks.set(block, state);
         }
-        if (entry.text !== data.text) {
-          entry.text = data.text;
-          pending.set(entry.sourceEntryId, { ...entry });
+        if (data.text === state.lastText) continue;
+        // Câu mới khi: ngừng nói một lúc (Meet vẫn gom vào cùng khối), hoặc Meet cắt bớt phần đầu khối câu dài
+        const paused = !!state.lastText && now - state.lastChangeAt > CAPTION_PAUSE_MS;
+        if (state.entry && (paused || !isSameUtterance(state.lastText, data.text))) {
+          state.entry.final = true;
+          pending.set(state.entry.sourceEntryId, { ...state.entry });
+          state.base = state.lastText;
+          state.entry = null;
+        }
+        state.lastText = data.text;
+        state.lastChangeAt = now;
+        const text = captionDelta(state.base, data.text);
+        if (!text) continue; // Meet chỉ sửa phần cũ, chưa có lời mới
+        state.entry ??= { sourceEntryId: `${now}-${entryCounter++}`, at: now, speaker: data.speaker, text: '', final: false };
+        if (state.entry.text !== text) {
+          state.entry.text = text;
+          pending.set(state.entry.sourceEntryId, { ...state.entry });
         }
       }
       if (pending.size && !flushTimer) flushTimer = setTimeout(flush, 1000);

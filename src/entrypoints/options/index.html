@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="manifest.open_in_tab" content="true">
+  <title>Cài đặt — Meeting Assistant</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>Meeting Assistant — Cài đặt</h1>
+    <p class="hint">Bản tối giản (giai đoạn 1 sẽ thêm lịch sử cuộc họp, mẫu tóm tắt, nhiều nhà cung cấp AI). Mọi thay đổi được lưu ngay.</p>
+
+    <section>
+      <h2>Trợ lý AI</h2>
+      <label for="api-key">Claude API key</label>
+      <div class="row">
+        <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+        <button id="toggle-key" type="button">Hiện</button>
+        <button id="test-key" type="button">Kiểm tra kết nối</button>
+      </div>
+      <p id="key-status" class="status" role="status"></p>
+      <p class="hint">Key chỉ lưu trên máy này và chỉ gửi tới máy chủ Anthropic. Tạo key tại console.anthropic.com (tài khoản API tính phí riêng, khác gói Claude.ai).</p>
+    </section>
+
+    <section>
+      <h2>Cuộc họp</h2>
+      <label for="self-name">Tên của bạn trong cuộc họp</label>
+      <input id="self-name" placeholder="Tự điền từ Meet khi mở danh sách Mọi người" autocomplete="off">
+      <p class="hint">Dùng để thay "Bạn" bằng tên thật khi xuất file.</p>
+    </section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
