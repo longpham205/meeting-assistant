@@ -45,6 +45,16 @@ export async function listMeetings(): Promise<Meeting[]> {
   return all.filter((m) => !m.deletedAt).reverse();
 }
 
+/** Tất cả bản ghi, kể cả bản đã xoá mềm (dùng cho xuất dữ liệu / đồng bộ). */
+export async function getAllMeetingsRaw(): Promise<Meeting[]> {
+  return (await db()).getAll('meetings');
+}
+
+/** Xoá hẳn mọi cuộc họp. */
+export async function clearMeetings(): Promise<void> {
+  await (await db()).clear('meetings');
+}
+
 /** Chỉ dùng trong test: đóng kết nối để mở DB mới sạch. */
 export async function _resetDbForTests(): Promise<void> {
   if (dbPromise) (await dbPromise).close();

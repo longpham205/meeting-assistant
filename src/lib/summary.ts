@@ -1,4 +1,7 @@
-import type { Lang } from '../../lib/types';
+import { browser } from 'wxt/browser';
+import { toMarkdown, type TimeMode } from './meeting';
+import { KEYS } from './settings';
+import type { Lang, Meeting } from './types';
 
 export const SUMMARY_MODEL = 'claude-opus-5-5';
 
@@ -8,7 +11,7 @@ interface ClaudeResponse {
   content?: { type: string; text?: string }[];
 }
 
-type SummaryResult = { text: string } | { error: string };
+export type SummaryResult = { text: string } | { error: string };
 
 function summaryPrompt(lang: Lang): string {
   const language = lang === 'en-US' ? 'English' : 'tiếng Việt';
@@ -61,4 +64,19 @@ export async function requestSummary(key: string, lang: Lang, markdown: string):
   const text = data?.content?.filter((block) => block.type === 'text').map((block) => block.text).join('').trim();
   if (!text) return { error: 'Claude không trả về nội dung. Thử lại.' };
   return { text: data?.stop_reason === 'max_tokens' ? `${text}\n\n(…bị cắt do quá dài)` : text };
+}
+
+/** Claude API key đã lưu ở trang cài đặt ('' nếu chưa có). */
+export async function getAnthropicKey(): Promise<string> {
+  const saved = await browser.storage.local.get(KEYS.anthropicKey);
+  const key = saved[KEYS.anthropicKey];
+  return typeof key === 'string' ? key.trim() : '';
+}
+
+/** Tóm tắt một cuộc họp (đang ghi hoặc trong lịch sử). */
+export function summarizeMeeting(
+  meeting: Meeting,
+  opts: { key: string; lang: Lang; selfName?: string; timeMode?: TimeMode },
+): Promise<SummaryResult> {
+  return requestSummary(opts.key, opts.lang, toMarkdown(meeting, { withSummary: false, selfName: opts.selfName, timeMode: opts.timeMode }));
 }

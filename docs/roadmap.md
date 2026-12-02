@@ -7,7 +7,7 @@ Cập nhật: 2026-12-02 (giai đoạn 0 xong, thêm giai đoạn 10) · Phiên 
 | # | Giai đoạn | Phụ thuộc | Ước lượng | Trạng thái |
 |---|---|---|---|---|
 | 0 | Nền tảng: build TypeScript + lưu nhiều cuộc họp | — | ~1 ngày | Xong (0.5.0) |
-| 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Chưa bắt đầu |
+| 1 | Trang cài đặt + lịch sử cuộc họp | 0 | 1–2 ngày | Đang làm |
 | 2 | Nhiều kiểu tóm tắt (nội dung, bàn giao nhiệm vụ…) | 1 | vài giờ | Chưa bắt đầu |
 | 3 | Nhiều nhà cung cấp AI (Claude, ChatGPT, Gemini, Grok, Groq…) | 1 | ~1 ngày | Chưa bắt đầu |
 | 4 | Hỏi trợ lý về cuộc họp (gõ + giọng nói) | 3 | ~1 ngày | Chưa bắt đầu |

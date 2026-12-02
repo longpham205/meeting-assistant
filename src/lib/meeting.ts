@@ -1,5 +1,5 @@
 // Logic thuần về cuộc họp — không đụng tới trình duyệt, có test trong tests/meeting.test.ts
-import type { IncomingEntry, Lang, Meeting, Note, Platform, SourceKind, TranscriptEntry } from './types';
+import type { IncomingEntry, Lang, Meeting, Note, Platform, SourceKind, Summary, TranscriptEntry } from './types';
 
 /** Nhãn Meet dùng cho chính người dùng. */
 export const SELF_LABELS = ['Bạn', 'You'];
@@ -161,6 +161,67 @@ export function displaySpeaker(speaker: string | undefined, selfName: string | u
 
 export function latestSummary(meeting: Meeting): string {
   return meeting.summaries.at(-1)?.text ?? '';
+}
+
+/** Thêm một bản tóm tắt (giữ các bản cũ). */
+export function appendSummary(meeting: Meeting, summary: Omit<Summary, 'createdAt'>, now: number): Meeting {
+  return { ...meeting, summaries: [...meeting.summaries, { ...summary, createdAt: now }], updatedAt: now };
+}
+
+/** Thời lượng: tới lúc kết thúc, hoặc tới hoạt động cuối cùng nếu chưa kết thúc. */
+export function meetingDurationMs(meeting: Meeting): number {
+  const last = Math.max(
+    meeting.startedAt,
+    ...meeting.entries.map((e) => e.at),
+    ...meeting.notes.map((n) => n.at),
+  );
+  return Math.max(0, (meeting.endedAt ?? last) - meeting.startedAt);
+}
+
+export interface SearchHit {
+  meeting: Meeting;
+  /** Đoạn chữ khớp đầu tiên (để hiển thị), không có nếu chỉ khớp tiêu đề. */
+  snippet?: string;
+}
+
+/**
+ * Tìm trong tiêu đề, transcript (cả tên người nói), ghi chú, tóm tắt. Không phân biệt hoa/thường và dấu câu.
+ * Truy vấn rỗng → trả về tất cả. Mỗi từ trong truy vấn phải xuất hiện ở đâu đó trong cuộc họp.
+ */
+export function searchMeetings(meetings: Meeting[], query: string): SearchHit[] {
+  const terms = normalizeText(query).split(' ').filter(Boolean);
+  if (!terms.length) return meetings.map((meeting) => ({ meeting }));
+  const hits: SearchHit[] = [];
+  for (const meeting of meetings) {
+    const parts = [
+      ...meeting.entries.map((e) => (e.speaker ? `${e.speaker}: ${e.text}` : e.text)),
+      ...meeting.notes.map((n) => n.text),
+      ...meeting.summaries.map((s) => s.text),
+    ];
+    const haystack = normalizeText([meeting.title, ...parts].join(' \n '));
+    if (!terms.every((t) => haystack.includes(t))) continue;
+    const snippet = parts.find((p) => terms.some((t) => normalizeText(p).includes(t)));
+    hits.push({ meeting, snippet: snippet && snippet.length > 160 ? `${snippet.slice(0, 157)}…` : snippet });
+  }
+  return hits;
+}
+
+/**
+ * Xoá một cuộc họp: bỏ hết nội dung, chỉ giữ khung có deletedAt
+ * (để giai đoạn 7 đồng bộ được việc xoá sang máy khác mà không giữ lại dữ liệu đã xoá).
+ */
+export function tombstone(meeting: Meeting, now: number): Meeting {
+  return {
+    ...meeting,
+    title: '',
+    selfName: undefined,
+    entries: [],
+    notes: [],
+    summaries: [],
+    externalRefs: undefined,
+    deletedAt: now,
+    updatedAt: now,
+  };
 }
 
 /** Xuất Markdown: Tóm tắt (tuỳ chọn) → Ghi chú → Transcript. */

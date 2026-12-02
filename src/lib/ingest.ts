@@ -2,14 +2,15 @@
 // Ghi được gọi từ nhiều ngữ cảnh (background nhận phụ đề, side panel ghi micro/ghi chú) →
 // khoá Web Locks dùng chung theo origin của extension để không ghi đè lẫn nhau.
 import { browser } from 'wxt/browser';
-import { findMeetingsByKey, getMeeting, putMeeting } from './db';
-import { applyEntries, createMeeting, migrateLegacy, pickActiveMeeting, type LegacyCaption, type LegacySession } from './meeting';
+import { clearMeetings, findMeetingsByKey, getAllMeetingsRaw, getMeeting, putMeeting } from './db';
+import { applyEntries, createMeeting, migrateLegacy, pickActiveMeeting, tombstone, type LegacyCaption, type LegacySession } from './meeting';
 import { KEYS } from './settings';
 import type { IncomingBatch, Lang, Meeting } from './types';
 
 export const MEETINGS_CHANNEL = 'meeting-assistant:meetings';
 const WRITE_LOCK = 'meeting-assistant:db-write';
 
+/** id '*' = nhiều cuộc họp thay đổi cùng lúc (vd. xoá toàn bộ). */
 export type MeetingEvent = { type: 'updated'; id: string };
 
 async function withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -96,6 +97,40 @@ export async function endCurrentMeeting(): Promise<void> {
   const id = await getCurrentMeetingId();
   if (id) await updateMeeting(id, (m) => (m.endedAt ? m : { ...m, endedAt: Date.now(), updatedAt: Date.now() }));
   await setCurrentMeetingId(null);
+}
+
+export async function renameMeeting(id: string, title: string): Promise<Meeting | undefined> {
+  const clean = title.trim();
+  if (!clean) return getMeeting(id);
+  return updateMeeting(id, (m) => (m.title === clean ? m : { ...m, title: clean, updatedAt: Date.now() }));
+}
+
+/** Xoá một cuộc họp (xoá nội dung, giữ dấu đã xoá). Nếu đang là cuộc họp hiện tại → bỏ chọn. */
+export async function deleteMeeting(id: string): Promise<void> {
+  await updateMeeting(id, (m) => (m.deletedAt ? m : tombstone(m, Date.now())));
+  if ((await getCurrentMeetingId()) === id) await setCurrentMeetingId(null);
+}
+
+/** Xoá hẳn mọi cuộc họp (không giữ dấu). Cài đặt và API key giữ nguyên. */
+export async function deleteAllMeetings(): Promise<void> {
+  await withWriteLock(async () => {
+    await clearMeetings();
+    await setCurrentMeetingId(null);
+  });
+  notify('*');
+}
+
+export interface ExportFile {
+  format: 'meeting-assistant-export';
+  version: 1;
+  exportedAt: number;
+  meetings: Meeting[];
+}
+
+/** Toàn bộ cuộc họp (bỏ bản đã xoá) để tải về dạng JSON. Không chứa API key. */
+export async function exportAllData(now = Date.now()): Promise<ExportFile> {
+  const meetings = (await getAllMeetingsRaw()).filter((m) => !m.deletedAt).sort((a, b) => a.startedAt - b.startedAt);
+  return { format: 'meeting-assistant-export', version: 1, exportedAt: now, meetings };
 }
 
 /** Chuyển dữ liệu 0.4 (một cuộc họp trong chrome.storage.local) sang IndexedDB. Chạy nhiều lần cũng an toàn. */

@@ -5,7 +5,11 @@ import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { _resetDbForTests, getMeeting, listMeetings } from '../src/lib/db';
 import {
+  deleteAllMeetings,
+  deleteMeeting,
   endCurrentMeeting,
+  exportAllData,
+  renameMeeting,
   ensureCurrentMeeting,
   ingest,
   MEETINGS_CHANNEL,
@@ -204,4 +208,53 @@ test('migrateLegacyStorage moves v0.4 data to IndexedDB and is idempotent', asyn
 
   expect(await migrateLegacyStorage()).toBeNull();
   expect(await listMeetings()).toEqual([migrated]);
+});
+
+describe('history operations', () => {
+  test('renameMeeting trims the title and ignores blank names', async () => {
+    const m = await ingest(captionBatch(entry('a', 'Hello', Date.now())), ctx);
+    expect((await renameMeeting(m.id, '  Họp tuần  '))?.title).toBe('Họp tuần');
+    expect((await renameMeeting(m.id, '   '))?.title).toBe('Họp tuần');
+  });
+
+  test('deleteMeeting hides the meeting, wipes its content and clears the current selection', async () => {
+    const m = await ingest(captionBatch(entry('a', 'Nội dung riêng tư', Date.now())), ctx);
+    await deleteMeeting(m.id);
+
+    expect(await listMeetings()).toEqual([]);
+    const stored = await getMeeting(m.id);
+    expect(stored?.deletedAt).toBeDefined();
+    expect(JSON.stringify(stored)).not.toContain('Nội dung riêng tư');
+    expect(await browser.storage.local.get(KEYS.currentMeetingId)).toEqual({});
+  });
+
+  test('exportAllData returns non-deleted meetings oldest first, without settings or API key', async () => {
+    await browser.storage.local.set({ [KEYS.anthropicKey]: 'sk-ant-secret' });
+    const first = await ingest(captionBatch(entry('a', 'Một', 1_000)), { ...ctx, now: 1_000 });
+    await endCurrentMeeting();
+    const second = await ingest(captionBatch(entry('b', 'Hai', 2_000)), { ...ctx, now: 2_000 });
+    await endCurrentMeeting();
+    const gone = await ingest({ meetingKey: 'meet:xxx-yyyy-zzz', source: 'caption', entries: [entry('c', 'Ba', 3_000)] }, { ...ctx, now: 3_000 });
+    await deleteMeeting(gone.id);
+
+    const file = await exportAllData(9_999);
+    expect(file).toMatchObject({ format: 'meeting-assistant-export', version: 1, exportedAt: 9_999 });
+    expect(file.meetings.map((m) => m.id)).toEqual([first.id, second.id]);
+    expect(JSON.stringify(file)).not.toContain('sk-ant-secret');
+  });
+
+  test('deleteAllMeetings removes everything and broadcasts', async () => {
+    const channel = new BroadcastChannel(MEETINGS_CHANNEL);
+    const messages: unknown[] = [];
+    channel.onmessage = (event) => messages.push(event.data);
+    try {
+      await ingest(captionBatch(entry('a', 'Hello', Date.now())), ctx);
+      await deleteAllMeetings();
+      expect(await listMeetings()).toEqual([]);
+      expect(await browser.storage.local.get(KEYS.currentMeetingId)).toEqual({});
+      await vi.waitFor(() => expect(messages).toContainEqual({ type: 'updated', id: '*' }), { timeout: 1_000 });
+    } finally {
+      channel.close();
+    }
+  });
 });
