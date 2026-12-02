@@ -49,7 +49,7 @@ Cấu trúc mã nguồn: `src/entrypoints/` (background, side panel, content scr
 - Chrome tự ngắt nhận dạng khi im lặng; extension tự khởi động lại.
 
 ## Hướng phát triển
-Xem [docs/roadmap.md](docs/roadmap.md): trang cài đặt + lịch sử cuộc họp, nhiều kiểu tóm tắt, nhiều nhà cung cấp AI, hỏi trợ lý bằng chữ/giọng nói, kho tài liệu nội bộ, Google Drive, đồng bộ & chia sẻ, nền tảng họp khác, kết nối bot họp.
+Xem [docs/roadmap.md](docs/roadmap.md): trang cài đặt + lịch sử cuộc họp, nhiều kiểu tóm tắt, nhiều nhà cung cấp AI, hỏi trợ lý bằng chữ/giọng nói, kho tài liệu nội bộ, Google Drive, đồng bộ & chia sẻ, nền tảng họp khác, kết nối bot họp, ghi âm / ghi màn hình cuộc họp.
 
 ## Tài liệu
 | | |

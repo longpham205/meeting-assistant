@@ -2,6 +2,11 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo `version` trong `package.json` (từ 0.5; trước đó `manifest.json`).
 
+## [Chưa phát hành]
+
+### Tài liệu
+- Roadmap: thêm **giai đoạn 10 — ghi âm / ghi màn hình cuộc họp ra file** (`tabCapture` + offscreen + trộn micro, lưu qua `chrome.downloads`), câu hỏi mở Q8; kiến trúc thêm `Meeting.recordings` và quyền `downloads`.
+
 ## [0.5.0] — 2026-12-02 (giai đoạn 0)
 
 ### Sửa

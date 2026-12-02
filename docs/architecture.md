@@ -78,7 +78,7 @@ src/
     sidepanel/               Ghi, transcript, ghi chú, tóm tắt, chat (gđ 4)
     options/                 Trang cài đặt + lịch sử cuộc họp (gđ 1)
     meeting.content.ts       Content script cho các trang họp — chọn bộ chuyển đổi theo URL
-    offscreen/               Thu âm thanh tab (gđ 8)
+    offscreen/               Thu âm thanh/hình tab: speech-to-text (gđ 8), ghi âm/ghi màn hình ra file (gđ 10)
     permission/              Trang xin quyền micro
   platforms/                 Bộ chuyển đổi theo nền tảng (chạy trong content script)
     types.ts                 Interface PlatformAdapter
@@ -106,6 +106,7 @@ src/
     kb/                      Đọc file, chia đoạn, tìm kiếm (gđ 5)
     drive.ts                 Google Drive (gđ 6)
     sync.ts                  Sao lưu/đồng bộ/chia sẻ qua Drive (gđ 7)
+    recording.ts             Máy trạng thái ghi âm/ghi màn hình, trộn micro, lưu file (gđ 10)
 tests/                       Vitest cho lib/, sources/ (với dữ liệu giả)
 docs/
 ```
@@ -209,6 +210,7 @@ interface Meeting extends Syncable {
   selfName?: string;
   primarySource?: TranscriptEntry['source'];  // nguồn hiển thị khi có nhiều nguồn
   externalRefs?: { botSessionId?: string; driveFileId?: string };
+  recordings?: Recording[];      // gđ 10: file ghi âm/ghi màn hình (file nằm trên đĩa, đây chỉ là thông tin)
   entries: TranscriptEntry[];    // mọi nguồn, sắp theo thời gian
   notes: Note[];
   summaries: Summary[];          // nhiều bản, mỗi mẫu một bản (gđ 2)
@@ -224,6 +226,7 @@ interface TranscriptEntry {
   text: string;
 }
 interface Note { id: string; at: number; text: string; }
+interface Recording { id: string; kind: 'audio' | 'video'; startedAt: number; durationMs: number; filename: string; sizeBytes: number; mimeType: string; }
 interface Summary { templateId: string; provider: string; model: string; createdAt: number; text: string; data?: unknown; }
 
 interface SummaryTemplate extends Syncable { id: string; name: string; prompt: string; output: 'text' | 'handover-table'; builtIn: boolean; }
@@ -284,6 +287,7 @@ sequenceDiagram
 | optional host: `api.openai.com`, `generativelanguage.googleapis.com`, `api.x.ai`, `api.groq.com`… | Xin khi người dùng bật nhà cung cấp | gđ 3 |
 | host `www.googleapis.com` | Drive API | gđ 6–7 |
 | host `teams.microsoft.com` (và các domain Teams liên quan) | Content script Teams web | gđ 8 |
-| `tabCapture`, `offscreen` | Thu âm thanh tab họp | gđ 8 |
+| `tabCapture`, `offscreen` | Thu âm thanh/hình tab họp | gđ 8, 10 |
+| `downloads` | Lưu file ghi âm/ghi màn hình xuống máy | gđ 10 |
 | optional host: dịch vụ speech-to-text đã chọn | Gửi âm thanh tab | gđ 8 |
 | optional host: server bot (người dùng nhập URL) | Nhận sự kiện / gửi lệnh cho bot | gđ 9 |
