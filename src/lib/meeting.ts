@@ -1,0 +1,201 @@
+// Logic thuần về cuộc họp — không đụng tới trình duyệt, có test trong tests/meeting.test.ts
+import type { IncomingEntry, Lang, Meeting, Note, Platform, SourceKind, TranscriptEntry } from './types';
+
+/** Nhãn Meet dùng cho chính người dùng. */
+export const SELF_LABELS = ['Bạn', 'You'];
+
+/** Không có hoạt động quá lâu → coi như cuộc họp mới dù cùng link (họp định kỳ). */
+export const MEETING_IDLE_MS = 2 * 60 * 60 * 1000;
+
+export const newId = (): string => crypto.randomUUID();
+
+/** ms → "mm:ss" hoặc "h:mm:ss". */
+export function formatElapsed(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${m}:${sec}` : `${m}:${sec}`;
+}
+
+/** Chữ thường, bỏ dấu câu, gộp khoảng trắng — để so câu khi Meet sửa dấu câu liên tục. */
+export const normalizeText = (s: string): string =>
+  s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Câu mới có phải là bản sửa của câu cũ (cùng một lượt nói) không.
+ * Câu còn ngắn → Meet đang sửa dần → cùng câu. Câu dài mà phần đầu khác hẳn → Meet đã cắt bớt → câu mới.
+ */
+export function isSameUtterance(oldText: string, newText: string): boolean {
+  const a = normalizeText(oldText);
+  if (a.length < 30) return true;
+  const head = a.split(' ').slice(0, 2).join(' ');
+  return normalizeText(newText).startsWith(head);
+}
+
+export function platformOfKey(meetingKey: string): Platform {
+  const p = meetingKey.split(':')[0];
+  return p === 'meet' || p === 'teams' || p === 'mic' ? p : 'other';
+}
+
+export function createMeeting(init: {
+  meetingKey: string;
+  lang: Lang;
+  startedAt: number;
+  selfName?: string;
+}): Meeting {
+  return {
+    id: newId(),
+    meetingKey: init.meetingKey,
+    title: `Họp ${new Date(init.startedAt).toLocaleString('vi-VN')}`,
+    platform: platformOfKey(init.meetingKey),
+    lang: init.lang,
+    startedAt: init.startedAt,
+    selfName: init.selfName,
+    entries: [],
+    notes: [],
+    summaries: [],
+    updatedAt: init.startedAt,
+    syncPolicy: 'local',
+  };
+}
+
+/** Trong các cuộc họp cùng meetingKey, chọn cuộc họp còn đang diễn ra (nếu có). */
+export function pickActiveMeeting(candidates: Meeting[], now: number): Meeting | undefined {
+  return candidates
+    .filter((m) => !m.endedAt && !m.deletedAt && now - m.updatedAt < MEETING_IDLE_MS)
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+}
+
+/**
+ * Áp các câu mới của một nguồn vào cuộc họp (trả về bản mới, không sửa bản cũ).
+ * Cùng (source, sourceEntryId) → cập nhật; câu rỗng → bỏ qua.
+ */
+export function applyEntries(meeting: Meeting, source: SourceKind, incoming: IncomingEntry[], now: number): Meeting {
+  const entries = [...meeting.entries];
+  const index = new Map(entries.map((e, i) => [`${e.source}\u0000${e.sourceEntryId}`, i]));
+  let changed = false;
+  for (const inc of incoming) {
+    const text = inc.text.trim();
+    if (!text) continue;
+    const key = `${source}\u0000${inc.sourceEntryId}`;
+    const i = index.get(key);
+    const old = i === undefined ? undefined : entries[i];
+    if (i !== undefined && old) {
+      if (old.text === text && old.speaker === inc.speaker && old.speakerLabel === inc.speakerLabel) continue;
+      entries[i] = { ...old, text, speaker: inc.speaker, speakerLabel: inc.speakerLabel };
+    } else {
+      const entry: TranscriptEntry = {
+        id: newId(),
+        source,
+        sourceEntryId: inc.sourceEntryId,
+        at: inc.at,
+        speaker: inc.speaker,
+        speakerLabel: inc.speakerLabel,
+        text,
+      };
+      index.set(key, entries.length);
+      entries.push(entry);
+    }
+    changed = true;
+  }
+  if (!changed) return meeting;
+  entries.sort((a, b) => a.at - b.at);
+  return { ...meeting, entries, updatedAt: now };
+}
+
+export function addNote(meeting: Meeting, text: string, now: number): Meeting {
+  const note: Note = { id: newId(), at: now, text: text.trim() };
+  return { ...meeting, notes: [...meeting.notes, note], updatedAt: now };
+}
+
+/** Câu được hiển thị/tóm tắt: nếu có primarySource thì chỉ lấy nguồn đó. */
+export function visibleEntries(meeting: Meeting): TranscriptEntry[] {
+  if (!meeting.primarySource) return meeting.entries;
+  return meeting.entries.filter((e) => e.source === meeting.primarySource);
+}
+
+/** Đổi "Bạn"/"You" thành tên thật khi xuất file. */
+export function displaySpeaker(speaker: string | undefined, selfName: string | undefined): string | undefined {
+  if (speaker && selfName && SELF_LABELS.includes(speaker)) return selfName;
+  return speaker;
+}
+
+export function latestSummary(meeting: Meeting): string {
+  return meeting.summaries.at(-1)?.text ?? '';
+}
+
+/** Xuất Markdown: Tóm tắt (tuỳ chọn) → Ghi chú → Transcript. */
+export function toMarkdown(meeting: Meeting, opts: { selfName?: string; withSummary?: boolean } = {}): string {
+  const { withSummary = true } = opts;
+  const selfName = opts.selfName || meeting.selfName;
+  const t = (at: number) => formatElapsed(at - meeting.startedAt);
+  const date = new Date(meeting.startedAt).toLocaleString('vi-VN');
+  const summaryText = latestSummary(meeting);
+  const summary = withSummary && summaryText ? `## Tóm tắt\n\n${summaryText}\n\n` : '';
+  const notes = meeting.notes.map((n) => `- [${t(n.at)}] ${n.text}`).join('\n');
+  const transcript = visibleEntries(meeting)
+    .map((e) => {
+      const who = displaySpeaker(e.speaker, selfName) ?? e.speakerLabel;
+      return `- [${t(e.at)}] ${who ? `**${who}:** ` : ''}${e.text}`;
+    })
+    .join('\n');
+  return `# Cuộc họp ${date}\n\n${summary}## Ghi chú\n\n${notes || '_(trống)_'}\n\n## Transcript\n\n${transcript || '_(trống)_'}\n`;
+}
+
+/** Dữ liệu 0.4 trong chrome.storage.local. */
+export interface LegacySession {
+  startTime: number | null;
+  lang?: Lang;
+  transcript?: { t: number; text: string }[];
+  notes?: { t: number; text: string }[];
+  summary?: string;
+}
+export interface LegacyCaption {
+  id: string;
+  at: number;
+  speaker: string;
+  text: string;
+}
+
+/** Chuyển dữ liệu 0.4 (một cuộc họp) sang Meeting. Không có gì để chuyển → null. */
+export function migrateLegacy(
+  session: LegacySession | undefined,
+  captions: LegacyCaption[] | undefined,
+  selfName: string | undefined,
+): Meeting | null {
+  const caps = captions ?? [];
+  const mic = session?.transcript ?? [];
+  const notes = session?.notes ?? [];
+  if (!caps.length && !mic.length && !notes.length && !session?.summary) return null;
+
+  const startedAt =
+    session?.startTime ?? (caps.length ? Math.min(...caps.map((c) => c.at)) : Date.now());
+  let meeting = createMeeting({
+    meetingKey: `${caps.length ? 'meet' : 'mic'}:legacy-${startedAt}`,
+    lang: session?.lang ?? 'vi-VN',
+    startedAt,
+    selfName,
+  });
+  meeting = applyEntries(
+    meeting,
+    'caption',
+    caps.map((c) => ({ sourceEntryId: c.id, at: c.at, speaker: c.speaker, text: c.text, final: true })),
+    startedAt,
+  );
+  meeting = applyEntries(
+    meeting,
+    'mic',
+    mic.map((e, i) => ({ sourceEntryId: `legacy-${i}`, at: startedAt + e.t, text: e.text, final: true })),
+    startedAt,
+  );
+  meeting = {
+    ...meeting,
+    notes: notes.map((n) => ({ id: newId(), at: startedAt + n.t, text: n.text })),
+    summaries: session?.summary
+      ? [{ templateId: 'content', provider: 'anthropic', model: 'unknown', createdAt: startedAt, text: session.summary }]
+      : [],
+  };
+  const lastAt = Math.max(startedAt, ...meeting.entries.map((e) => e.at), ...meeting.notes.map((n) => n.at));
+  return { ...meeting, endedAt: lastAt, updatedAt: lastAt };
+}
